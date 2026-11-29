@@ -1,3 +1,5 @@
+## [2.10.101](https://github.com/wppconnect-team/wppconnect-server/compare/v2.10.100...v2.10.101) (2026-11-29)
+
 ## [2.10.100](https://github.com/wppconnect-team/wppconnect-server/compare/v2.10.99...v2.10.100) (2026-11-29)
 
 
