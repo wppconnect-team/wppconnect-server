@@ -1,3 +1,10 @@
+## [2.10.100](https://github.com/wppconnect-team/wppconnect-server/compare/v2.10.99...v2.10.100) (2026-11-29)
+
+
+### Bug Fixes
+
+* respond when res.send gets a non-string body ([#2761](https://github.com/wppconnect-team/wppconnect-server/issues/2761)) ([7f2e256](https://github.com/wppconnect-team/wppconnect-server/commit/7f2e256dd68eb685036c889967fcaf450a5294cc))
+
 ## [2.10.99](https://github.com/wppconnect-team/wppconnect-server/compare/v2.10.98...v2.10.99) (2026-11-26)
 
 
