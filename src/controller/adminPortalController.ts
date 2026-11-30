@@ -17,8 +17,13 @@
 /**
  * Small admin portal for the resource monitor, meant for the internal network.
  * It is only mounted when `resourceMonitor.enable` is true (see src/index.ts).
- * The password is the server `secretKey`, sent as `Authorization: Bearer`.
+ *
+ * Auth: POST /admin/api/login with the server `secretKey` returns an HttpOnly,
+ * SameSite=Strict cookie holding a random token (the secret itself is never
+ * stored in the browser). `Authorization: Bearer <secretKey>` is also accepted
+ * for scripts.
  */
+import crypto from 'crypto';
 import { NextFunction, Request, Response, Router } from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -35,14 +40,81 @@ const RANGES: Record<string, number> = {
   '7d': 7 * 86400,
 };
 
-function requireSecret(req: Request, res: Response, next: NextFunction) {
-  const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
-  if (!token || token !== req.serverOptions.secretKey) {
+const COOKIE = 'wpp_admin';
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+/** Portal login tokens -> expiry (ms). In memory: a restart logs everyone out. */
+const portalSessions = new Map<string, number>();
+
+function safeEqual(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+function readCookie(req: Request, name: string): string | null {
+  for (const part of (req.headers.cookie || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i).trim() === name) {
+      return part.slice(i + 1).trim();
+    }
+  }
+  return null;
+}
+
+function hasValidCookie(req: Request): boolean {
+  const token = readCookie(req, COOKIE);
+  if (!token) return false;
+  const expires = portalSessions.get(token);
+  if (!expires) return false;
+  if (expires < Date.now()) {
+    portalSessions.delete(token);
+    return false;
+  }
+  return true;
+}
+
+function isSecret(req: Request, value: unknown): boolean {
+  const secret = req.serverOptions?.secretKey;
+  return (
+    typeof value === 'string' && !!value && !!secret && safeEqual(value, secret)
+  );
+}
+
+function requireAuth(req: Request, res: Response, next: NextFunction) {
+  const bearer = req.headers.authorization?.replace(/^Bearer\s+/i, '');
+  if (hasValidCookie(req) || isSecret(req, bearer)) return next();
+  return res.status(401).json({ success: false, message: 'Invalid password' });
+}
+
+function login(req: Request, res: Response) {
+  if (!isSecret(req, req.body?.password)) {
     return res
       .status(401)
       .json({ success: false, message: 'Invalid password' });
   }
-  next();
+  const now = Date.now();
+  for (const [token, expires] of portalSessions) {
+    if (expires < now) portalSessions.delete(token);
+  }
+  const token = crypto.randomBytes(32).toString('hex');
+  portalSessions.set(token, now + SESSION_TTL_MS);
+  res.setHeader(
+    'Set-Cookie',
+    `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/admin; Max-Age=${
+      SESSION_TTL_MS / 1000
+    }`
+  );
+  res.json({ success: true });
+}
+
+function logout(req: Request, res: Response) {
+  const token = readCookie(req, COOKIE);
+  if (token) portalSessions.delete(token);
+  res.setHeader(
+    'Set-Cookie',
+    `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/admin; Max-Age=0`
+  );
+  res.json({ success: true });
 }
 
 /** Sessions known to this server: loaded in memory and/or with a profile dir. */
@@ -87,6 +159,18 @@ function page(req: Request, res: Response) {
 
 function sessions(req: Request, res: Response) {
   res.json({ success: true, data: listSessions(req) });
+}
+
+async function usage(req: Request, res: Response) {
+  try {
+    const data = await getResourceMonitor(req).getAllSessionsUsage();
+    res.json({ success: true, data });
+  } catch (error) {
+    req.logger?.error(error);
+    res
+      .status(500)
+      .json({ success: false, message: 'Failed to read resource usage' });
+  }
 }
 
 function history(req: Request, res: Response) {
@@ -144,8 +228,11 @@ async function kill(req: Request, res: Response) {
 export function adminPortalRoutes(): Router {
   const router = Router();
   router.get('/', page);
-  router.get('/api/sessions', requireSecret, sessions);
-  router.get('/api/history', requireSecret, history);
-  router.post('/api/sessions/:session/kill', requireSecret, kill);
+  router.post('/api/login', login);
+  router.post('/api/logout', logout);
+  router.get('/api/sessions', requireAuth, sessions);
+  router.get('/api/usage', requireAuth, usage);
+  router.get('/api/history', requireAuth, history);
+  router.post('/api/sessions/:session/kill', requireAuth, kill);
   return router;
 }

@@ -11,6 +11,8 @@
     --ok: #1f7a5c; --ok-bg: #e3f3ec; --warn: #9a6400; --warn-bg: #fbf0da;
     --bad: #b3261e; --bad-bg: #fbe5e3; --idle: #646b76; --idle-bg: #eef0f3;
     --radius: 10px;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+    --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -18,6 +20,8 @@
       --line: #262c34; --grid: #20252c; --accent: #4cc39a; --accent-2: #7aa2f7;
       --ok: #4cc39a; --ok-bg: #173229; --warn: #e3b34a; --warn-bg: #352a12;
       --bad: #f08a80; --bad-bg: #3a1a18; --idle: #9aa3ae; --idle-bg: #232930;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+      --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
     }
   }
   * { box-sizing: border-box; }
@@ -71,6 +75,11 @@
   .seg button.on { background: var(--bg); color: var(--text); font-weight: 600; }
   .controls { display: flex; gap: 8px; flex-wrap: wrap; }
   .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin: 4px 0 6px; flex-wrap: wrap; }
+  .legend span { cursor: pointer; user-select: none; }
+  .legend span.dim { opacity: .45; }
+  .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+  .tip .row { display: flex; justify-content: space-between; gap: 14px; }
+  .tip .row span:last-child { font-weight: 600; }
   .legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
   .chart { position: relative; height: 260px; }
   .chart svg { width: 100%; height: 100%; display: block; }
@@ -95,6 +104,7 @@
   button.danger { color: var(--bad); border-color: var(--bad-bg); padding: 4px 10px; font-size: 12px; font-weight: 600; }
   button.danger:hover { background: var(--bad-bg); }
   button.danger:disabled { opacity: .5; cursor: default; }
+  td:first-child, .badge { white-space: nowrap; }
   .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
   .b-ok { color: var(--ok); background: var(--ok-bg); }
   .b-warn { color: var(--warn); background: var(--warn-bg); }
@@ -196,7 +206,7 @@
       expired: 'Session expired, please sign in again.', usageUnavailable: 'Resource usage unavailable: ',
       historyDisabled: 'History disabled (could not open the SQLite file).',
       loadingHistory: 'Loading history…', noSamples: 'No samples in this period yet. History is recorded every 30s.',
-      chartLabel: 'History chart', total: 'Total', actions: 'Actions', kill: 'Kill',
+      chartLabel: 'History chart', total: 'Total', others: 'Others', actions: 'Actions', kill: 'Kill',
       confirmKill: 'Force-kill all Chromium processes of session "{s}"? It can be started again afterwards.',
       killed: 'Session {s} killed ({n} processes).', killFailed: 'Could not kill the session: ',
       st: { CONNECTED: 'Connected', inChat: 'Connected', QRCODE: 'Waiting for QR', INITIALIZING: 'Starting',
@@ -216,7 +226,7 @@
       expired: 'Sessão expirada, entre de novo.', usageUnavailable: 'Uso de recursos indisponível: ',
       historyDisabled: 'Histórico desativado (não foi possível abrir o SQLite).',
       loadingHistory: 'Carregando histórico…', noSamples: 'Sem amostras ainda neste período. O histórico grava a cada 30s.',
-      chartLabel: 'Gráfico de histórico', total: 'Total', actions: 'Ações', kill: 'Matar',
+      chartLabel: 'Gráfico de histórico', total: 'Total', others: 'Outras', actions: 'Ações', kill: 'Matar',
       confirmKill: 'Matar à força todos os processos do Chromium da sessão "{s}"? Ela pode ser iniciada de novo depois.',
       killed: 'Sessão {s} encerrada ({n} processos).', killFailed: 'Não foi possível matar a sessão: ',
       st: { CONNECTED: 'Conectada', inChat: 'Conectada', QRCODE: 'Aguardando QR', INITIALIZING: 'Iniciando',
@@ -230,25 +240,24 @@
   for (const n of document.querySelectorAll('[data-i18n]')) n.textContent = t(n.dataset.i18n);
   for (const n of document.querySelectorAll('[data-i18n-html]')) n.innerHTML = t(n.dataset.i18nHtml);
 
-  const KEY = 'wppAdminSecret';
   const $ = (id) => document.getElementById(id);
-  const store = {
-    get() { try { return sessionStorage.getItem(KEY); } catch { return null; } },
-    set(v) { try { sessionStorage.setItem(KEY, v); } catch {} },
-    clear() { try { sessionStorage.removeItem(KEY); } catch {} },
-  };
-  let secret = store.get();
   let state = { metric: 'memory', range: '1h', selected: null, usage: null, sessions: [], history: null };
   let timers = [];
   let flash = null, flashTimer = null;
   const setFlash = (m) => { flash = m; clearTimeout(flashTimer); flashTimer = setTimeout(() => { flash = null; refresh(); }, 8000); };
 
-  async function api(url, method) {
-    const r = await fetch(url, { method: method || 'GET', headers: { Authorization: 'Bearer ' + secret } });
+  // Auth rides on the HttpOnly session cookie set by /admin/api/login.
+  async function api(url, method, body) {
+    const r = await fetch(url, {
+      method: method || 'GET',
+      credentials: 'same-origin',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
     if (r.status === 401) { const e = new Error('auth'); e.auth = true; throw e; }
-    const body = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(body.message || ('HTTP ' + r.status)), { status: r.status });
-    return body;
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(data.message || ('HTTP ' + r.status)), { status: r.status });
+    return data;
   }
 
   // ---------- formatting ----------
@@ -277,29 +286,36 @@
     $('loginErr').textContent = msg || '';
     $('pw').value = ''; $('pw').focus();
   }
-  async function enter() {
-    try {
-      await api('/admin/api/sessions');
-    } catch (e) {
-      store.clear(); secret = null;
-      return showLogin(e.auth ? t('wrongPassword') : t('cannotConnect') + e.message);
-    }
+  function start() {
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
     refresh(); loadHistory();
     timers.push(setInterval(refresh, 10000), setInterval(loadHistory, 30000));
   }
-  $('login').addEventListener('submit', (ev) => {
+  // On load: reuse a valid cookie if there is one, otherwise ask for the password.
+  async function boot() {
+    try { await api('/admin/api/sessions'); start(); }
+    catch (e) { showLogin(e.auth ? '' : t('cannotConnect') + e.message); }
+  }
+  $('login').addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    secret = $('pw').value; store.set(secret); enter();
+    try {
+      await api('/admin/api/login', 'POST', { password: $('pw').value });
+    } catch (e) {
+      return showLogin(e.auth ? t('wrongPassword') : t('cannotConnect') + e.message);
+    }
+    start();
   });
-  $('logout').addEventListener('click', () => { store.clear(); secret = null; showLogin(); });
+  $('logout').addEventListener('click', async () => {
+    await api('/admin/api/logout', 'POST').catch(() => {});
+    showLogin();
+  });
 
   // ---------- data ----------
   async function refresh() {
     try {
       const [sess, usage] = await Promise.all([
         api('/admin/api/sessions'),
-        api('/api/sessions/resource-usage').catch((e) => { if (e.auth) throw e; return { error: e.message }; }),
+        api('/admin/api/usage').catch((e) => { if (e.auth) throw e; return { error: e.message }; }),
       ]);
       state.sessions = sess.data || [];
       state.usage = usage.data || null;
@@ -326,6 +342,22 @@
     renderChart();
   }
 
+  // ---------- session colors ----------
+  // 8 validated categorical hues in fixed order; sessions are ordered by name so
+  // a session keeps its color when others appear or disappear. The 9th+ session
+  // folds into "Others".
+  const MAX_SERIES = 8;
+  function sessionColors() {
+    const names = new Set(state.sessions.map((s) => s.session));
+    for (const n of Object.keys((state.history && state.history.sessions) || {})) names.add(n);
+    const sorted = [...names].sort();
+    const map = {};
+    sorted.forEach((n, i) => { map[n] = i < MAX_SERIES ? 'var(--s' + (i + 1) + ')' : null; });
+    return map;
+  }
+  const swatch = (color) => { const d = document.createElement('span'); d.className = 'swatch'; d.style.background = color || 'var(--muted)'; return d; };
+  const select = (name) => { state.selected = state.selected === name ? null : name; renderTable(); renderChart(); };
+
   // ---------- render: KPIs + table ----------
   function usageBySession() {
     const m = {};
@@ -349,6 +381,7 @@
     const by = usageBySession();
     const maxMem = Math.max(1, ...Object.values(by).filter(Boolean).map((c) => c.memory.bytes));
     const rows = [...state.sessions].sort((a, b) => ((by[b.session]?.memory.bytes) || 0) - ((by[a.session]?.memory.bytes) || 0));
+    const colors = sessionColors();
     const tbody = $('rows');
     tbody.replaceChildren();
     if (!rows.length) {
@@ -362,7 +395,8 @@
       const tr = document.createElement('tr');
       if (state.selected === s.session) tr.className = 'sel';
       const label = T.st[s.status] || s.status, cls = STATUS_CLASS[s.status] || 'b-idle';
-      const name = document.createElement('td'); name.textContent = s.session; name.style.fontWeight = '600';
+      const name = document.createElement('td'); name.style.fontWeight = '600';
+      name.append(swatch(colors[s.session]), document.createTextNode(s.session));
       const st = document.createElement('td'); const b = document.createElement('span'); b.className = 'badge ' + cls; b.textContent = label; st.appendChild(b);
       const pr = document.createElement('td'); pr.className = 'num'; pr.textContent = c ? c.processCount : '–';
       const cp = document.createElement('td'); cp.className = 'num'; cp.textContent = c ? fmtCpu(c.cpu.raw) : '–';
@@ -375,7 +409,7 @@
         act.appendChild(kb);
       } else act.textContent = '–';
       tr.append(name, st, pr, cp, me, act);
-      tr.addEventListener('click', () => { state.selected = state.selected === s.session ? null : s.session; renderTable(); renderChart(); });
+      tr.addEventListener('click', () => select(s.session));
       tbody.appendChild(tr);
     }
   }
@@ -411,11 +445,29 @@
     if (!state.history) return empty(t('loadingHistory'));
 
     const h = state.history;
-    const series = [{ name: t('total'), color: 'var(--accent)', pts: h.total }];
-    if (state.selected) series.push({ name: state.selected, color: 'var(--accent-2)', pts: h.sessions[state.selected] || [] });
+    const colors = sessionColors();
+    const sessionSeries = [], others = {};
+    for (const name of Object.keys(h.sessions).sort()) {
+      if (colors[name]) sessionSeries.push({ name, key: name, color: colors[name], width: 2, pts: h.sessions[name] });
+      else for (const p of h.sessions[name]) {
+        const o = (others[p.ts] ||= { ts: p.ts, cpu: 0, memory: 0, processes: 0 });
+        o.cpu += p.cpu; o.memory += p.memory; o.processes += p.processes;
+      }
+    }
+    const otherPts = Object.values(others).sort((a, b) => a.ts - b.ts);
+    if (otherPts.length) sessionSeries.push({ name: t('others'), key: null, color: 'var(--muted)', width: 2, pts: otherPts });
+    // Total first so the session lines draw on top of it.
+    const series = [{ name: t('total'), key: null, total: true, color: 'var(--text)', width: 2.5, pts: h.total }, ...sessionSeries];
+    const dimmed = (s) => state.selected && !s.total && s.key !== state.selected;
+
     for (const s of series) {
-      const sp = document.createElement('span'); const i = document.createElement('i'); i.style.background = s.color;
-      sp.append(i, document.createTextNode(s.name)); legend.appendChild(sp);
+      const sp = document.createElement('span');
+      if (s.total) { const i = document.createElement('i'); i.style.background = s.color; sp.appendChild(i); }
+      else sp.appendChild(swatch(s.color));
+      sp.appendChild(document.createTextNode(s.name));
+      if (dimmed(s)) sp.className = 'dim';
+      if (s.key) sp.addEventListener('click', () => select(s.key));
+      legend.appendChild(sp);
     }
     if (!h.total.length) return empty(t('noSamples'));
 
@@ -423,8 +475,10 @@
     const M = { l: 58, r: 12, t: 10, b: 26 };
     const iw = W - M.l - M.r, ih = H - M.t - M.b;
     const raw = Math.max(...series.flatMap((s) => s.pts.map((p) => p[state.metric]))) * 1.08;
-    // Round memory in MB so the axis reads 200 MB, 400 MB… instead of odd byte values.
-    const yMax = state.metric === 'memory' ? niceMax(raw / 1048576) * 1048576 : niceMax(raw);
+    // Round memory in its display unit so the axis reads 250 MB / 500 MB or 0.5 GB / 1 GB.
+    const unit = raw >= 1073741824 ? 1073741824 : 1048576;
+    const yMax = state.metric === 'memory' ? niceMax(raw / unit) * unit : niceMax(raw);
+    const axisVal = (v) => state.metric === 'memory' && unit === 1073741824 ? +(v / unit).toFixed(2) + ' GB' : fmtVal(v);
     const x = (ts) => M.l + ((ts - h.from) / (h.to - h.from)) * iw;
     const y = (v) => M.t + ih - (v / yMax) * ih;
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': t('chartLabel') }, box);
@@ -432,7 +486,7 @@
     for (let i = 0; i <= 4; i++) {
       const v = (yMax / 4) * i, yy = y(v);
       el('line', { x1: M.l, x2: W - M.r, y1: yy, y2: yy, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
-      const t = el('text', { x: M.l - 8, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--muted)' }, svg); t.textContent = fmtVal(v);
+      const t = el('text', { x: M.l - 8, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--muted)' }, svg); t.textContent = axisVal(v);
     }
     const long = h.to - h.from > 86400;
     const ticks = W < 500 ? 3 : 5;
@@ -450,7 +504,11 @@
         d += (prev && p.ts - prev.ts <= gap ? 'L' : 'M') + x(p.ts).toFixed(1) + ',' + y(p[state.metric]).toFixed(1);
         prev = p;
       }
-      if (d) el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+      const selected = state.selected && s.key === state.selected;
+      if (d) el('path', {
+        d, fill: 'none', stroke: s.color, 'stroke-width': selected ? 3 : s.width,
+        'stroke-opacity': dimmed(s) ? 0.18 : 1, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+      }, svg);
     }
 
     // Hover
@@ -466,12 +524,20 @@
       cross.setAttribute('x1', x(ref.ts)); cross.setAttribute('x2', x(ref.ts)); cross.setAttribute('visibility', 'visible');
       tip.replaceChildren();
       const t = document.createElement('b'); t.textContent = fmtTime(ref.ts, true); tip.appendChild(t);
+      const rows = [];
       series.forEach((s, i) => {
         const p = near(s.pts);
-        if (!p || Math.abs(p.ts - ref.ts) > gap) { dots[i].setAttribute('visibility', 'hidden'); return; }
+        if (!p || Math.abs(p.ts - ref.ts) > gap || dimmed(s)) { dots[i].setAttribute('visibility', 'hidden'); return; }
         dots[i].setAttribute('cx', x(p.ts)); dots[i].setAttribute('cy', y(p[state.metric])); dots[i].setAttribute('visibility', 'visible');
-        const line = document.createElement('div'); line.textContent = s.name + ': ' + fmtVal(p[state.metric]); tip.appendChild(line);
+        rows.push({ s, v: p[state.metric] });
       });
+      rows.sort((a, b) => (Number(!!b.s.total) - Number(!!a.s.total)) || (b.v - a.v));
+      for (const { s, v } of rows) {
+        const row = document.createElement('div'); row.className = 'row';
+        const n = document.createElement('span'); n.append(swatch(s.color), document.createTextNode(s.name));
+        const val = document.createElement('span'); val.textContent = fmtVal(v);
+        row.append(n, val); tip.appendChild(row);
+      }
       tip.classList.remove('hidden');
       const left = (x(ref.ts) / W) * r.width;
       tip.style.left = Math.min(Math.max(0, left + 12), r.width - tip.offsetWidth) + 'px';
@@ -493,7 +559,7 @@
   seg('rangeSeg', 'range', () => { state.history = null; renderChart(); loadHistory(); });
   let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderChart, 150); });
 
-  if (secret) enter(); else showLogin();
+  boot();
 })();
 </script>
 </body>

@@ -318,9 +318,11 @@ Read aggregate resource usage at `GET /api/sessions/resource-usage` with
 GET parameters or query strings for this endpoint.
 
 When `resourceMonitor.enable` is `true`, a small admin portal is also served at
-`/admin`. It asks for the server `SECRET_KEY` and shows every session with its
-status, Chromium process count, CPU and memory, plus a history chart
-(1h/6h/24h/7d). Each session with running Chromium processes has a **Kill**
+`/admin`. Signing in with the server `SECRET_KEY` returns an `HttpOnly`,
+`SameSite=Strict` cookie with a random token (valid for 12 hours, kept in
+memory), so the secret is never stored in the browser. The portal shows every
+session with its status, Chromium process count, CPU and memory, plus a history
+chart (1h/6h/24h/7d) with the total and one colored line per session. Each session with running Chromium processes has a **Kill**
 button that force-kills (`SIGKILL`) only the processes matched to that
 session's `user-data-dir`, then removes the session from memory so it can be
 started again. The history is sampled in the background into a SQLite file
