@@ -18,6 +18,8 @@ import { default as FormData } from 'form-data';
 import mime from 'mime-types';
 
 import bufferutils from './bufferutils';
+// #CLAUDE_171
+import { chatwootSourceId, serializedMessageId } from './chatwootEcho';
 // import bufferUtils from './bufferutils';
 import { eventEmitter } from './sessionUtil';
 
@@ -191,10 +193,39 @@ export default class chatWootClient {
   //   }
   // }
 
+  // #CLAUDE_171
+  // In a fromMe message the sender is the session itself; the Chatwoot contact
+  // is the other side of the chat (message.to / chatId).
+  private recipientAsSender(message: any) {
+    const id = message.to ?? message.chatId;
+    const rawId =
+      typeof id == 'object' ? id._serialized ?? `${id.user}@${id.server}` : id;
+    const name =
+      message.chat?.contact?.formattedName ||
+      message.chat?.name ||
+      String(rawId).split('@')[0];
+    return {
+      ...message,
+      sender: { id: rawId, isMyContact: false, formattedName: name },
+    };
+  }
+
   async sendMessage(client: any, message: any) {
     if (message.isGroupMsg || message.chatId.indexOf('@broadcast') > 0) return;
 
-    const contact = await this.createContact(client, message);
+    // #CLAUDE_171
+    // fromMe = sent from the phone (or the API): it goes to Chatwoot as
+    // "outgoing" and with source_id "wpp:<id>", so the message_created webhook
+    // for it is ignored by the /chatwoot route instead of being sent again.
+    const fromMe = message.fromMe === true;
+    const messageType = fromMe ? 'outgoing' : 'incoming';
+    const whatsappId = serializedMessageId(message.id);
+    const sourceId = fromMe && whatsappId ? chatwootSourceId(whatsappId) : '';
+
+    const contact = await this.createContact(
+      client,
+      fromMe ? this.recipientAsSender(message) : message
+    );
     const conversation = await this.createConversation(
       contact,
       message.chatId.split('@')[0]
@@ -237,8 +268,10 @@ export default class chatWootClient {
           contentType: message.mimetype,
         });
 
-        data.append('message_type', 'incoming');
+        // #CLAUDE_171
+        data.append('message_type', messageType);
         data.append('private', 'false');
+        if (sourceId) data.append('source_id', sourceId);
 
         const configPost: AxiosRequestConfig = {
           baseURL: this.config.baseURL,
@@ -256,9 +289,11 @@ export default class chatWootClient {
 
         return result;
       } else {
+        // #CLAUDE_171
         const body = {
           content: message.body,
-          message_type: 'incoming',
+          message_type: messageType,
+          ...(sourceId ? { source_id: sourceId } : {}),
         };
         const endpoint = `api/v1/accounts/${
           this.account_id

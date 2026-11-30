@@ -183,3 +183,77 @@ it.each(['../admin', '//other.invalid', '1?injected=true', '1#fragment'])(
   'rejects unsafe account identifiers before requests: %s',
   (account_id) => expect(() => client({ account_id })).toThrow()
 );
+
+// #CLAUDE_171
+describe('fromMe messages (sent from the phone)', () => {
+  const fromMe = {
+    id: 'true_5511888888888@c.us_3EB0ABC',
+    fromMe: true,
+    chatId: '5511888888888@c.us',
+    to: '5511888888888@c.us',
+    body: 'sent from the phone',
+    sender: { id: '5511999999999@c.us', pushname: 'Session owner' },
+  };
+
+  it('creates the contact from the recipient, not from the session itself', async () => {
+    await client().sendMessage({}, fromMe);
+    const search = requests.find((req) =>
+      req.url.pathname.endsWith('/contacts/search/')
+    );
+    expect(search?.url.searchParams.get('q')).toBe('5511888888888');
+    const created = requests.find(
+      (req) => req.method === 'POST' && req.url.pathname.endsWith('/contacts')
+    );
+    expect(JSON.parse(created!.body)).toMatchObject({
+      identifier: '5511888888888@c.us',
+      phone_number: '+5511888888888',
+    });
+  });
+
+  it('sends text as outgoing with source_id wpp:<id>', async () => {
+    await client().sendMessage({}, fromMe);
+    const message = requests.find((req) =>
+      req.url.pathname.endsWith('/messages')
+    );
+    expect(JSON.parse(message!.body)).toEqual({
+      content: 'sent from the phone',
+      message_type: 'outgoing',
+      source_id: 'wpp:true_5511888888888@c.us_3EB0ABC',
+    });
+  });
+
+  it('sends media as outgoing with source_id wpp:<id>', async () => {
+    await client().sendMessage(
+      {},
+      {
+        ...fromMe,
+        type: 'ptt',
+        mimetype: 'audio/ogg',
+        timestamp: 'fixture',
+        qrCode: Buffer.from('fixture').toString('base64'),
+      }
+    );
+    const message = requests.find((req) =>
+      req.url.pathname.endsWith('/messages')
+    );
+    expect(message!.body).toContain('attachments[]');
+    expect(message!.body).toMatch(/name="message_type"\r\n\r\noutgoing/);
+    expect(message!.body).toMatch(
+      /name="source_id"\r\n\r\nwpp:true_5511888888888@c.us_3EB0ABC/
+    );
+  });
+
+  it('keeps received messages as incoming without source_id', async () => {
+    await client().sendMessage(
+      {},
+      { ...fromMe, fromMe: false, sender: { id: '5511888888888@c.us' } }
+    );
+    const message = requests.find((req) =>
+      req.url.pathname.endsWith('/messages')
+    );
+    expect(JSON.parse(message!.body)).toEqual({
+      content: 'sent from the phone',
+      message_type: 'incoming',
+    });
+  });
+});
