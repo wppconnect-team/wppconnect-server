@@ -15,15 +15,10 @@
  */
 
 import type { Request, Response } from 'express';
-import { createServer, Server } from 'http';
 import { AddressInfo } from 'net';
 
 import { initServer } from '../..';
 
-jest.mock('http', () => {
-  const actual = jest.requireActual('http');
-  return { ...actual, createServer: jest.fn(actual.createServer) };
-});
 jest.mock('../../util/logger', () => ({
   createLogger: () => ({ info: jest.fn(), error: jest.fn(), warn: jest.fn() }),
 }));
@@ -52,7 +47,7 @@ jest.mock('../../routes', () => {
   return { __esModule: true, default: router };
 });
 
-let http: Server;
+let app: Awaited<ReturnType<typeof initServer>>['app'];
 let base: string;
 const oldPort = process.env.PORT;
 const oldManager = process.env.MANAGER_ENABLED;
@@ -60,20 +55,12 @@ const oldManager = process.env.MANAGER_ENABLED;
 beforeAll(async () => {
   process.env.PORT = '0';
   process.env.MANAGER_ENABLED = 'false';
-  initServer({ port: 0, startAllSession: false });
-  http = (createServer as jest.Mock).mock.results[0].value;
-  if (!http.listening)
-    await new Promise<void>((resolve) => http.once('listening', resolve));
-  base = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
+  ({ app } = await initServer({ port: 0, startAllSession: false }));
+  base = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
 });
 
 afterAll(async () => {
-  if (http) {
-    http.closeAllConnections();
-    await new Promise<void>((resolve, reject) =>
-      http.close((error) => (error ? reject(error) : resolve()))
-    );
-  }
+  if (app) await app.close();
   if (oldPort === undefined) delete process.env.PORT;
   else process.env.PORT = oldPort;
   if (oldManager === undefined) delete process.env.MANAGER_ENABLED;

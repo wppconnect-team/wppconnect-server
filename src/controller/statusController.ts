@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 
+import { getClient } from '../core/provider/useProvider';
 import { unlinkAsync } from '../util/functions';
 import { parseStatusAudience, sendStatus } from '../util/statusAudience';
 
@@ -67,7 +68,7 @@ export async function sendTextStorie(req: Request, res: Response) {
   try {
     const results: any = [];
     results.push(
-      await sendStatus(req.client, 'text', text, {
+      await sendStatus(getClient(req), 'text', text, {
         ...(options || {}),
         contacts: audience.contacts,
       })
@@ -129,7 +130,7 @@ export async function sendImageStorie(req: Request, res: Response) {
 
   try {
     const results: any = [];
-    results.push(await sendStatus(req.client, 'image', pathFile, options));
+    results.push(await sendStatus(getClient(req), 'image', pathFile, options));
 
     if (results.length === 0)
       return res.status(400).json('Error sending the image of stories');
@@ -188,7 +189,7 @@ export async function sendVideoStorie(req: Request, res: Response) {
     const results: any = [];
 
     results.push(
-      await sendStatus(req.client, 'video', pathFile, {
+      await sendStatus(getClient(req), 'video', pathFile, {
         caption,
         contacts: audience.contacts,
       })

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import express from 'express';
+import express, { Request } from 'express';
 import { request } from 'http';
 import { AddressInfo } from 'net';
 
@@ -24,7 +24,11 @@ jest.mock('../../util/functions', () => ({
   unlinkAsync: jest.fn(),
 }));
 
-async function postDeletion(body: unknown, native: jest.Mock) {
+async function postDeletion(
+  body: unknown,
+  native: jest.Mock,
+  socketDelete?: jest.Mock
+) {
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
@@ -37,7 +41,9 @@ async function postDeletion(body: unknown, native: jest.Mock) {
   const app = express();
   app.use(express.json());
   app.use((req, res, next) => {
-    req.client = { page: { evaluate } } as any;
+    req.client = (socketDelete
+      ? { deleteMessage: socketDelete }
+      : { page: { evaluate } }) as unknown as Request['client'];
     req.logger = logger as any;
     const json = res.json.bind(res);
     res.json = (value) => {
@@ -175,4 +181,32 @@ test('reports a rejected native operation once and logs the actual error', async
   expect(response.body.status).toBe('error');
   expect(logger.error).toHaveBeenCalledWith(error);
   expect(jsonCalls).toEqual([500]);
+});
+
+test('keeps the socket provider response for a regular deletion', async () => {
+  const socketDelete = jest.fn().mockResolvedValue(true);
+  const { response, jsonCalls } = await postDeletion(
+    { phone: ['5511999999999@c.us'], messageId: 'message' },
+    jest.fn(),
+    socketDelete
+  );
+
+  expect(response).toEqual({
+    code: 200,
+    body: { status: 'success', response: { message: 'Message deleted' } },
+  });
+  expect(socketDelete).toHaveBeenCalledWith('5511999999999@c.us', 'message');
+  expect(jsonCalls).toEqual([200]);
+});
+
+test('rejects local-only deletion before a socket provider can revoke it', async () => {
+  const socketDelete = jest.fn();
+  const { response } = await postDeletion(
+    { phone: ['5511999999999@c.us'], messageId: 'message', onlyLocal: true },
+    jest.fn(),
+    socketDelete
+  );
+
+  expect(response.code).toBe(501);
+  expect(socketDelete).not.toHaveBeenCalled();
 });
