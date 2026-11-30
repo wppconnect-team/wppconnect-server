@@ -25,6 +25,7 @@ import {
   emitIncomingAudio,
 } from '../util/callMediaUtil';
 import * as CallUtil from '../util/callUtil';
+import { deleteMessageWithResult } from '../util/deleteMessageWithResult';
 import { callWebHook, contactToArray, unlinkAsync } from '../util/functions';
 
 function returnSucess(res: any, session: any, phone: any, data: any) {
@@ -864,21 +865,38 @@ export async function deleteMessage(req: Request, res: Response) {
   const { phone, messageId, deleteMediaInDevice, onlyLocal } = req.body;
 
   try {
-    const result = await getClient(req).deleteMessage(
-      `${phone}`,
-      messageId,
-      onlyLocal,
-      deleteMediaInDevice
-    );
-    if (result) {
-      res
+    if (!Array.isArray(phone) || phone.length !== 1 || !messageId) {
+      return res
+        .status(400)
+        .json({ status: 'error', message: 'Provide one phone and messageId' });
+    }
+    const client = getClient(req);
+    if (!client.page) {
+      if (onlyLocal === true) {
+        return res.status(501).json({
+          status: 'not_supported',
+          message: 'The active provider does not support local-only deletion.',
+        });
+      }
+      const deleted = await client.deleteMessage(phone[0], messageId);
+      if (!deleted) {
+        return res.status(401).json({
+          status: 'error',
+          response: { message: 'Error unknown on delete message' },
+        });
+      }
+      return res
         .status(200)
         .json({ status: 'success', response: { message: 'Message deleted' } });
     }
-    res.status(401).json({
-      status: 'error',
-      response: { message: 'Error unknown on delete message' },
-    });
+    const result = await deleteMessageWithResult(
+      client.page,
+      phone[0],
+      messageId,
+      deleteMediaInDevice,
+      onlyLocal
+    );
+    return res.status(200).json({ status: 'success', response: result });
   } catch (e) {
     req.logger.error(e);
     res
