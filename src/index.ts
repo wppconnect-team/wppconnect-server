@@ -28,6 +28,8 @@ import { Logger } from 'winston';
 
 import { version } from '../package.json';
 import config from './config';
+import { adminPortalRoutes } from './controller/adminPortalController';
+import { getResourceMonitorForOptions } from './controller/resourceController';
 import { managerRoutes } from './manager/routes';
 import { installManagerSocket } from './manager/socket';
 import { installManagerStatic } from './manager/static';
@@ -47,6 +49,7 @@ import {
   startAllSessions,
 } from './util/functions';
 import { createLogger } from './util/logger';
+import { startResourceHistory } from './util/resourceHistory';
 import { clientsArray } from './util/sessionUtil';
 
 export const logger = createLogger(config.log);
@@ -139,6 +142,22 @@ export async function initServer(
   const managerApp = express();
   installManagerStatic(managerApp);
   app.use(managerApp);
+
+  // Admin portal for the resource monitor: only exists when it is enabled.
+  if (serverOptions.resourceMonitor?.enable) {
+    app.use('/admin', adminPortalRoutes());
+    startResourceHistory({
+      file:
+        serverOptions.resourceMonitor.historyFile ||
+        './log/resource-history.db',
+      intervalMs: serverOptions.resourceMonitor.historyInterval || 30000,
+      retentionDays: serverOptions.resourceMonitor.historyRetentionDays || 7,
+      collect: () =>
+        getResourceMonitorForOptions(serverOptions).getAllSessionsUsage(),
+      logger,
+    });
+  }
+
   app.use(routes);
 
   // Central handler for provider-layer errors (NotSupported -> 501,

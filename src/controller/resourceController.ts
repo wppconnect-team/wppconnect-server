@@ -25,10 +25,15 @@ import {
 let monitorInstance: SessionResourceMonitor | null = null;
 
 export function getResourceMonitor(req: Request): SessionResourceMonitor {
+  return getResourceMonitorForOptions(req.serverOptions);
+}
+
+export function getResourceMonitorForOptions(
+  serverOptions: any
+): SessionResourceMonitor {
   const customUserDataDir =
-    req.serverOptions?.customUserDataDir || './userDataDir/';
-  const cacheDuration =
-    req.serverOptions?.resourceMonitor?.cacheDuration || 5000;
+    serverOptions?.customUserDataDir || './userDataDir/';
+  const cacheDuration = serverOptions?.resourceMonitor?.cacheDuration || 5000;
 
   if (!monitorInstance) {
     monitorInstance = new SessionResourceMonitor(
