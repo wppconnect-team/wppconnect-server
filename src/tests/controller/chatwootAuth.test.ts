@@ -20,6 +20,8 @@ import { AddressInfo } from 'net';
 
 import verifyToken, { clearVerifiedTokens } from '../../middleware/auth';
 import routes from '../../routes';
+// #CLAUDE_171
+import { isChatwootEcho } from '../../util/chatwootEcho';
 import { clientsArray } from '../../util/sessionUtil';
 
 jest.mock('../..', () => ({ logger: { error: jest.fn(), info: jest.fn() } }));
@@ -239,3 +241,23 @@ it('acknowledges without sending when the contact has neither phone nor identifi
   expect((await post(body, token)).status).toBe(200);
   expect(client.sendText).not.toHaveBeenCalled();
 });
+
+// #CLAUDE_171
+it.each(['text', 'file', 'audio'])(
+  'remembers the WhatsApp id of a %s sent from Chatwoot as an echo',
+  async (kind) => {
+    const body: any = payload();
+    if (kind !== 'text')
+      body.conversation.messages[0].attachments = [
+        {
+          file_type: kind,
+          data_url: 'https://chatwoot.example.test/rails/fixture',
+        },
+      ];
+    const id = `true_5511999999999@c.us_${kind}`;
+    for (const send of [client.sendText, client.sendFile, client.sendPtt])
+      send.mockResolvedValue({ id });
+    expect((await post(body, token)).status).toBe(200);
+    expect(await isChatwootEcho(SESSION, id)).toBe(true);
+  }
+);

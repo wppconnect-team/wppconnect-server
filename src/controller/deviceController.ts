@@ -17,7 +17,7 @@ import { Chat } from '@wppconnect-team/wppconnect';
 import { Request, Response } from 'express';
 
 // #CLAUDE_171
-import { isWppOriginated } from '../util/chatwootEcho';
+import { isWppOriginated, trackChatwootSend } from '../util/chatwootEcho';
 import { deleteMessageWithResult } from '../util/deleteMessageWithResult';
 import { callWebHook, contactToArray, unlinkAsync } from '../util/functions';
 
@@ -2623,6 +2623,10 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
       return res
         .status(200)
         .json({ status: 'success', message: 'Success on receive chatwoot' });
+    // #CLAUDE_171
+    // Every send below is tracked so its fromMe echo (onAnyMessage) is not
+    // mirrored back into Chatwoot as a duplicate.
+    const session = String(client.session ?? req.params.session);
     for (const contato of contactToArray(phone, false)) {
       if (message_type == 'outgoing') {
         if (message.attachments?.length) {
@@ -2634,22 +2638,26 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
 
           // Check if attachments is Push-to-talk and send this
           if (message.attachments[0].file_type === 'audio') {
-            await client.sendPtt(
-              `${contato}`,
-              base_url,
-              'Voice Audio',
-              message.content
+            await trackChatwootSend(
+              session,
+              client.sendPtt(
+                `${contato}`,
+                base_url,
+                'Voice Audio',
+                message.content
+              )
             );
           } else {
-            await client.sendFile(
-              `${contato}`,
-              base_url,
-              'file',
-              message.content
+            await trackChatwootSend(
+              session,
+              client.sendFile(`${contato}`, base_url, 'file', message.content)
             );
           }
         } else {
-          await client.sendText(contato, message.content);
+          await trackChatwootSend(
+            session,
+            client.sendText(contato, message.content)
+          );
         }
       }
     }
