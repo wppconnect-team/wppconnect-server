@@ -19,7 +19,11 @@ import mime from 'mime-types';
 
 import bufferutils from './bufferutils';
 // #CLAUDE_171
-import { chatwootSourceId, serializedMessageId } from './chatwootEcho';
+import {
+  chatwootSourceId,
+  isChatwootEcho,
+  serializedMessageId,
+} from './chatwootEcho';
 // import bufferUtils from './bufferutils';
 import { eventEmitter } from './sessionUtil';
 
@@ -100,6 +104,43 @@ export default class chatWootClient {
     eventEmitter.on(`mensagem-${session}`, (client, message) => {
       this.sendMessage(client, message);
     });
+
+    // #CLAUDE_171
+    // Messages sent by the session itself (phone, WhatsApp Web, API).
+    this.session = session;
+    eventEmitter.on(`mensagem-propria-${session}`, (client, message) => {
+      this.mirrorSelfMessage(client, message).catch((e) =>
+        console.error('Error mirroring self message to Chatwoot:', e)
+      );
+    });
+  }
+
+  // #CLAUDE_171
+  // Types that sendMessage knows how to mirror (text + media). Reactions,
+  // revokes, notifications, call logs etc. are not messages in Chatwoot.
+  static readonly SELF_MESSAGE_TYPES = [
+    'chat',
+    'image',
+    'video',
+    'document',
+    'ptt',
+    'audio',
+    'sticker',
+  ];
+
+  // #CLAUDE_171
+  // Mirrors a fromMe message into Chatwoot so the agent sees the whole chat.
+  // Skipped when:
+  //   - chatWoot.syncSelfMessages === false
+  //   - it is history sync after (re)connecting (isMdHistoryMsg)
+  //   - it is the echo of a reply typed in Chatwoot (already there)
+  async mirrorSelfMessage(client: any, message: any) {
+    if (this.config.syncSelfMessages === false) return;
+    if (message?.fromMe !== true || message.isMdHistoryMsg) return;
+    if (!chatWootClient.SELF_MESSAGE_TYPES.includes(message.type)) return;
+    if (message.type === 'chat' && !message.body) return;
+    if (await isChatwootEcho(this.session, message.id)) return;
+    return this.sendMessage(client, message);
   }
 
   private requireId(value: unknown): string {

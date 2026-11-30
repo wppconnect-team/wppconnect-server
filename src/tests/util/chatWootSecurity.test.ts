@@ -17,6 +17,11 @@ import { createServer, Server } from 'http';
 import { AddressInfo } from 'net';
 
 import ChatWootClient from '../../util/chatWootClient';
+// #CLAUDE_171
+import {
+  clearChatwootEchoState,
+  trackChatwootSend,
+} from '../../util/chatwootEcho';
 import { eventEmitter } from '../../util/sessionUtil';
 
 jest.mock('../..', () => ({ logger: { error: jest.fn() } }));
@@ -77,6 +82,7 @@ afterEach(() => {
     'qrcode-security-test',
     'status-security-test',
     'mensagem-security-test',
+    'mensagem-propria-security-test',
   ]) {
     eventEmitter.removeAllListeners(event);
   }
@@ -255,5 +261,58 @@ describe('fromMe messages (sent from the phone)', () => {
       content: 'sent from the phone',
       message_type: 'incoming',
     });
+  });
+});
+
+// #CLAUDE_171
+describe('mirrorSelfMessage filters', () => {
+  const self = {
+    id: 'true_5511888888888@c.us_3EB0DEF',
+    fromMe: true,
+    type: 'chat',
+    chatId: '5511888888888@c.us',
+    to: '5511888888888@c.us',
+    body: 'hi',
+    sender: { id: '5511999999999@c.us' },
+  };
+  const sentMessages = () =>
+    requests.filter((req) => req.url.pathname.endsWith('/messages'));
+
+  beforeEach(() => clearChatwootEchoState());
+
+  it('mirrors a text typed on the phone', async () => {
+    await client().mirrorSelfMessage({}, self);
+    expect(sentMessages()).toHaveLength(1);
+  });
+
+  it.each([
+    ['received message', { fromMe: false }],
+    ['history sync', { isMdHistoryMsg: true }],
+    ['reaction', { type: 'reaction' }],
+    ['revoked', { type: 'revoked' }],
+    ['empty text', { body: '' }],
+    ['group', { isGroupMsg: true }],
+  ])('skips %s', async (_label, overrides) => {
+    await client().mirrorSelfMessage({}, { ...self, ...overrides });
+    expect(sentMessages()).toHaveLength(0);
+  });
+
+  it('skips when the session disabled syncSelfMessages', async () => {
+    await client({ syncSelfMessages: false }).mirrorSelfMessage({}, self);
+    expect(sentMessages()).toHaveLength(0);
+  });
+
+  it('skips the echo of a reply typed in Chatwoot', async () => {
+    await trackChatwootSend('security-test', Promise.resolve({ id: self.id }));
+    await client().mirrorSelfMessage({}, self);
+    expect(sentMessages()).toHaveLength(0);
+  });
+
+  it('reacts to the mensagem-propria event', async () => {
+    client();
+    eventEmitter.emit('mensagem-propria-security-test', {}, self);
+    for (let i = 0; i < 50 && sentMessages().length === 0; i++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(sentMessages()).toHaveLength(1);
   });
 });
