@@ -549,6 +549,17 @@ export default class CreateSessionUtil {
       if (!this.isCurrentClient(client)) return;
       message.session = client.session;
 
+      // #CLAUDE_171
+      // onMessage only sees received messages. Messages sent by the session
+      // (phone, WhatsApp Web, API) are handed to the Chatwoot client here; it
+      // decides what to mirror and drops echoes of replies typed in Chatwoot.
+      if (message.fromMe === true)
+        eventEmitter.emit(
+          `mensagem-propria-${client.session}`,
+          client,
+          message
+        );
+
       if (message.type === 'sticker') {
         download(message, client, req.logger);
       }
