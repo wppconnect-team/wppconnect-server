@@ -41,9 +41,9 @@ async function postDeletion(
   const app = express();
   app.use(express.json());
   app.use((req, res, next) => {
-    req.client = (
-      socketDelete ? { deleteMessage: socketDelete } : { page: { evaluate } }
-    ) as unknown as Request['client'];
+    req.client = (socketDelete
+      ? { deleteMessage: socketDelete }
+      : { page: { evaluate } }) as unknown as Request['client'];
     req.logger = logger as any;
     const json = res.json.bind(res);
     res.json = (value) => {
