@@ -43,7 +43,7 @@ async function postDeletion(
   app.use((req, res, next) => {
     req.client = (
       socketDelete ? { deleteMessage: socketDelete } : { page: { evaluate } }
-    ) as Request['client'];
+    ) as unknown as Request['client'];
     req.logger = logger as any;
     const json = res.json.bind(res);
     res.json = (value) => {
