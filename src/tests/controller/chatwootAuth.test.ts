@@ -217,3 +217,25 @@ it('still sends messages whose source_id came from elsewhere', async () => {
   expect((await post(body, token)).status).toBe(200);
   expect(client.sendText).toHaveBeenCalledTimes(1);
 });
+
+// #CLAUDE_171
+it('sends to the LID identifier when the Chatwoot contact has no phone_number', async () => {
+  const body: any = payload();
+  body.conversation.meta.sender = {
+    phone_number: null,
+    identifier: '224558254714956@lid',
+  };
+  expect((await post(body, token)).status).toBe(200);
+  expect(client.sendText).toHaveBeenCalledWith(
+    '224558254714956@lid',
+    'fixture message'
+  );
+});
+
+// #CLAUDE_171
+it('acknowledges without sending when the contact has neither phone nor identifier', async () => {
+  const body: any = payload();
+  body.conversation.meta.sender = { phone_number: null };
+  expect((await post(body, token)).status).toBe(200);
+  expect(client.sendText).not.toHaveBeenCalled();
+});

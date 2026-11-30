@@ -2513,6 +2513,17 @@ export async function getVotes(req: Request, res: Response) {
       .json({ status: 'error', message: 'Error on get votes', error: error });
   }
 }
+
+// #CLAUDE_171
+// WhatsApp recipient of a Chatwoot contact: the phone number when there is one,
+// otherwise the "<lid>@lid" identifier set by chatWootClient.createContact.
+export function chatwootRecipient(sender: any): string {
+  const digits = String(sender?.phone_number ?? '').replace(/\D/g, '');
+  if (digits) return digits;
+  const identifier = String(sender?.identifier ?? '').trim();
+  return /^\d+@(lid|c\.us)$/.test(identifier) ? identifier : '';
+}
+
 export async function chatWoot(req: Request, res: Response): Promise<any> {
   /**
      #swagger.tags = ["Misc"]
@@ -2581,11 +2592,24 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
         .json({ status: 'success', message: 'Success on receive chatwoot' });
     }
 
+    // #CLAUDE_171
+    // Contacts created from a LID may have no phone_number in Chatwoot (only the
+    // "<lid>@lid" identifier). Reading phone_number.replace() threw a TypeError.
     const {
       message_type,
-      phone = req.body.conversation.meta.sender.phone_number.replace('+', ''),
+      phone = chatwootRecipient(req.body.conversation.meta?.sender),
       message = req.body.conversation.messages[0],
     } = req.body;
+
+    // #CLAUDE_171
+    if (event === 'message_created' && message_type === 'outgoing' && !phone) {
+      req.logger?.warn?.(
+        '[chatWoot] Contact without phone_number or identifier, ignored.'
+      );
+      return res
+        .status(200)
+        .json({ status: 'success', message: 'Success on receive chatwoot' });
+    }
 
     if (event !== 'message_created' || message_type !== 'outgoing')
       return res
