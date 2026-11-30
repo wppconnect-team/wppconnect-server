@@ -200,3 +200,20 @@ it.each(['file', 'audio'])(
     expect(client.sendText).not.toHaveBeenCalled();
   }
 );
+
+// #CLAUDE_171
+it('ignores messages that WPPConnect itself created in Chatwoot (source_id wpp:)', async () => {
+  const body: any = {
+    ...payload(),
+    source_id: 'wpp:true_5511999999999@c.us_ABC',
+  };
+  expect((await post(body, token)).status).toBe(200);
+  expect(client.sendText).not.toHaveBeenCalled();
+});
+
+// #CLAUDE_171
+it('still sends messages whose source_id came from elsewhere', async () => {
+  const body: any = { ...payload(), source_id: 'WAID:other' };
+  expect((await post(body, token)).status).toBe(200);
+  expect(client.sendText).toHaveBeenCalledTimes(1);
+});

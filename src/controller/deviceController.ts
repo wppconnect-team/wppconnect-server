@@ -16,15 +16,8 @@
 import { Chat } from '@wppconnect-team/wppconnect';
 import { Request, Response } from 'express';
 
-import { getClient } from '../core/provider/useProvider';
-import {
-  activateCallMedia,
-  createMediaTicket,
-  deactivateCallMedia,
-  emitCallMediaEnded,
-  emitIncomingAudio,
-} from '../util/callMediaUtil';
-import * as CallUtil from '../util/callUtil';
+// #CLAUDE_171
+import { isWppOriginated } from '../util/chatwootEcho';
 import { deleteMessageWithResult } from '../util/deleteMessageWithResult';
 import { callWebHook, contactToArray, unlinkAsync } from '../util/functions';
 
@@ -2587,15 +2580,25 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
         .status(200)
         .json({ status: 'success', message: 'Success on receive chatwoot' });
     }
-    const sender = conversation.meta?.sender;
-    const phone = req.body.phone || sender?.phone_number || sender?.identifier;
-    const message = req.body.message || conversation.messages?.[0];
-    if (typeof phone !== 'string' || !phone || !message) {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Chatwoot recipient and message are required',
-      });
-    }
+
+    const {
+      message_type,
+      phone = req.body.conversation.meta.sender.phone_number.replace('+', ''),
+      message = req.body.conversation.messages[0],
+    } = req.body;
+
+    if (event !== 'message_created' || message_type !== 'outgoing')
+      return res
+        .status(200)
+        .json({ status: 'success', message: 'Success on receive chatwoot' });
+
+    // #CLAUDE_171
+    // Created by WPPConnect itself (e.g. sent from the phone and mirrored to
+    // Chatwoot): it is already on WhatsApp, sending it again would duplicate it.
+    if (isWppOriginated(req.body.source_id))
+      return res
+        .status(200)
+        .json({ status: 'success', message: 'Success on receive chatwoot' });
     for (const contato of contactToArray(phone, false)) {
       if (message_type == 'outgoing') {
         if (message.attachments?.length) {
