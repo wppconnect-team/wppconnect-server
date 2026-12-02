@@ -1,4 +1,13 @@
-import { ResourceHistory } from '../../util/resourceHistory';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
+import {
+  getResourceHistory,
+  ResourceHistory,
+  startResourceHistory,
+  stopResourceHistory,
+} from '../../util/resourceHistory';
 
 function usage(sessions: Array<[string, number, number]>): any {
   return {
@@ -61,5 +70,65 @@ describe('ResourceHistory', () => {
     u.sessions.push({ sessionName: 'idle', status: 'not_running' });
     history.record(u, now);
     expect(Object.keys(history.query(3600, now + 1).sessions)).toEqual(['a']);
+  });
+
+  it('uses the next sampler settings after stop and restart', async () => {
+    const directory = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'resource-history-')
+    );
+    const firstFile = path.join(directory, 'first.db');
+    const secondFile = path.join(directory, 'second.db');
+    const collect = (cpu: number) => async () => usage([['session', cpu, cpu]]);
+    const firstLogger = { info: jest.fn(), warn: jest.fn() };
+    const secondLogger = { info: jest.fn(), warn: jest.fn() };
+    const prune = jest.spyOn(ResourceHistory.prototype, 'prune');
+
+    try {
+      expect(
+        startResourceHistory({
+          file: firstFile,
+          intervalMs: 60_000,
+          retentionDays: 1,
+          collect: collect(11),
+          logger: firstLogger,
+        })
+      ).toBe(true);
+      const firstHistory = getResourceHistory();
+      await stopResourceHistory();
+      expect(getResourceHistory()).toBeNull();
+      expect(firstLogger.info).toHaveBeenCalledWith(
+        expect.stringContaining('sampling every 60s')
+      );
+      expect(prune).toHaveBeenCalledWith(1);
+
+      const firstReader = new ResourceHistory(firstFile);
+      expect(firstReader.query(3600).total[0].cpu).toBe(11);
+      firstReader.close();
+      prune.mockClear();
+
+      expect(
+        startResourceHistory({
+          file: secondFile,
+          intervalMs: 120_000,
+          retentionDays: 3,
+          collect: collect(29),
+          logger: secondLogger,
+        })
+      ).toBe(true);
+      expect(getResourceHistory()).not.toBe(firstHistory);
+      await stopResourceHistory();
+      expect(secondLogger.info).toHaveBeenCalledWith(
+        expect.stringContaining('sampling every 120s')
+      );
+      expect(prune).toHaveBeenCalledWith(3);
+
+      const secondReader = new ResourceHistory(secondFile);
+      expect(secondReader.query(3600).total[0].cpu).toBe(29);
+      secondReader.close();
+    } finally {
+      await stopResourceHistory();
+      prune.mockRestore();
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
   });
 });

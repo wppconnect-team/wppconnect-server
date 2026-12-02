@@ -160,11 +160,16 @@ export class ResourceHistory {
   }
 }
 
-let instance: ResourceHistory | null = null;
-let timer: NodeJS.Timeout | null = null;
+interface ResourceHistorySampler {
+  history: ResourceHistory;
+  timer: NodeJS.Timeout | null;
+  activeTick: Promise<void> | null;
+}
+
+let sampler: ResourceHistorySampler | null = null;
 
 export function getResourceHistory(): ResourceHistory | null {
-  return instance;
+  return sampler?.history ?? null;
 }
 
 export interface HistorySamplerOptions {
@@ -177,38 +182,52 @@ export interface HistorySamplerOptions {
 
 /** Starts the background sampler. Safe to call once; later calls are no-ops. */
 export function startResourceHistory(opts: HistorySamplerOptions): boolean {
-  if (instance) return true;
+  if (sampler) return true;
+  let history: ResourceHistory;
   try {
-    instance = new ResourceHistory(opts.file);
+    history = new ResourceHistory(opts.file);
   } catch (error: any) {
     opts.logger?.warn(
       `[resource-history] disabled, could not open ${opts.file}: ${error?.message}`
     );
-    instance = null;
     return false;
   }
 
+  const current: ResourceHistorySampler = {
+    history,
+    timer: null,
+    activeTick: null,
+  };
+  sampler = current;
   let rounds = 0;
-  let running = false;
-  const tick = async () => {
-    if (running || !instance) return;
-    running = true;
-    try {
-      instance.record(await opts.collect());
-      // Prune roughly once an hour.
-      if (rounds++ % Math.max(1, Math.round(3600000 / opts.intervalMs)) === 0) {
-        instance.prune(opts.retentionDays);
+  const tick = () => {
+    if (current.activeTick || sampler !== current) return;
+    const activeTick = (async () => {
+      try {
+        const usage = await opts.collect();
+        history.record(usage);
+        // Prune roughly once an hour.
+        if (
+          rounds++ % Math.max(1, Math.round(3600000 / opts.intervalMs)) ===
+          0
+        ) {
+          history.prune(opts.retentionDays);
+        }
+      } catch (error: any) {
+        opts.logger?.warn(
+          `[resource-history] sample failed: ${error?.message}`
+        );
       }
-    } catch (error: any) {
-      opts.logger?.warn(`[resource-history] sample failed: ${error?.message}`);
-    } finally {
-      running = false;
-    }
+    })();
+    current.activeTick = activeTick;
+    void activeTick.then(() => {
+      if (current.activeTick === activeTick) current.activeTick = null;
+    });
   };
 
-  timer = setInterval(tick, opts.intervalMs);
-  timer.unref();
-  void tick();
+  current.timer = setInterval(tick, opts.intervalMs);
+  current.timer.unref();
+  tick();
   opts.logger?.info(
     `[resource-history] sampling every ${Math.round(
       opts.intervalMs / 1000
@@ -217,9 +236,11 @@ export function startResourceHistory(opts: HistorySamplerOptions): boolean {
   return true;
 }
 
-export function stopResourceHistory() {
-  if (timer) clearInterval(timer);
-  timer = null;
-  instance?.close();
-  instance = null;
+export async function stopResourceHistory(): Promise<void> {
+  const current = sampler;
+  if (!current) return;
+  sampler = null;
+  if (current.timer) clearInterval(current.timer);
+  await current.activeTick;
+  current.history.close();
 }

@@ -28,9 +28,10 @@ import { NextFunction, Request, Response, Router } from 'express';
 import fs from 'fs';
 import path from 'path';
 
+import { sessionManager } from '../core/session/SessionManager';
 import { getResourceHistory } from '../util/resourceHistory';
 import { isValidSessionName } from '../util/SessionResourceMonitor';
-import { clientsArray, deleteSessionOnArray } from '../util/sessionUtil';
+import { cleanupSession, clientsArray } from '../util/sessionUtil';
 import { getResourceMonitor } from './resourceController';
 
 const RANGES: Record<string, number> = {
@@ -182,11 +183,7 @@ function history(req: Request, res: Response) {
   res.json({ success: true, enabled: true, data: store.query(range) });
 }
 
-/**
- * Force-kills the Chromium processes of one session (like `pkill`), then drops
- * the session from memory so it can be started again. Only PIDs that the
- * resource monitor matched to this session's profile directory are killed.
- */
+/** Force-kills matched local Chromium processes and cleans up their session. */
 async function kill(req: Request, res: Response) {
   const { session } = req.params;
   if (!isValidSessionName(session)) {
@@ -207,6 +204,10 @@ async function kill(req: Request, res: Response) {
     (pid) => Number.isInteger(pid) && pid > 1 && pid !== process.pid
   );
 
+  if (pids.length === 0) {
+    return res.json({ success: true, data: { session, killed: [] } });
+  }
+
   const killed: number[] = [];
   for (const pid of pids) {
     try {
@@ -217,8 +218,23 @@ async function kill(req: Request, res: Response) {
     }
   }
 
-  if (clientsArray[session]) deleteSessionOnArray(session);
   monitor.clearSessionCache(session);
+  const handle = sessionManager.get(session);
+  try {
+    await cleanupSession(session, async (client) => {
+      if (handle && handle.providerId !== 'wppconnect') {
+        await handle.adapter?.session.close();
+      } else if (typeof (client as any)?.close === 'function') {
+        await (client as any).close();
+      }
+    });
+  } catch (error) {
+    req.logger?.error(error);
+    return res
+      .status(500)
+      .json({ success: false, message: 'Failed to clean up session' });
+  }
+
   req.logger?.warn(
     `[admin] killed session ${session} (${killed.length} Chromium processes)`
   );

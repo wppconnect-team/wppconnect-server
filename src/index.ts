@@ -49,7 +49,10 @@ import {
   startAllSessions,
 } from './util/functions';
 import { createLogger } from './util/logger';
-import { startResourceHistory } from './util/resourceHistory';
+import {
+  startResourceHistory,
+  stopResourceHistory,
+} from './util/resourceHistory';
 import { clientsArray } from './util/sessionUtil';
 
 export const logger = createLogger(config.log);
@@ -146,6 +149,9 @@ export async function initServer(
   // Admin portal for the resource monitor: only exists when it is enabled.
   if (serverOptions.resourceMonitor?.enable) {
     app.use('/admin', adminPortalRoutes());
+    app.addHook('onClose', async () => {
+      await stopResourceHistory();
+    });
     startResourceHistory({
       file:
         serverOptions.resourceMonitor.historyFile ||
