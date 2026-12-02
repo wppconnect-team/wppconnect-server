@@ -297,7 +297,7 @@ describe('CreateSessionUtil initialization ownership', () => {
   });
 });
 
-// #CLAUDE_171
+
 describe('CreateSessionUtil self messages (Chatwoot mirroring)', () => {
   async function anyMessageHandler() {
     let handler: any;

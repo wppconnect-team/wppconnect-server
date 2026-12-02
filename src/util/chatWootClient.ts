@@ -18,7 +18,7 @@ import { default as FormData } from 'form-data';
 import mime from 'mime-types';
 
 import bufferutils from './bufferutils';
-// #CLAUDE_171
+
 import {
   chatwootSourceId,
   isChatwootEcho,
@@ -105,7 +105,7 @@ export default class chatWootClient {
       this.sendMessage(client, message);
     });
 
-    // #CLAUDE_171
+    
     // Messages sent by the session itself (phone, WhatsApp Web, API).
     this.session = session;
     eventEmitter.on(`mensagem-propria-${session}`, (client, message) => {
@@ -115,7 +115,7 @@ export default class chatWootClient {
     });
   }
 
-  // #CLAUDE_171
+  
   // Types that sendMessage knows how to mirror (text + media). Reactions,
   // revokes, notifications, call logs etc. are not messages in Chatwoot.
   static readonly SELF_MESSAGE_TYPES = [
@@ -128,7 +128,7 @@ export default class chatWootClient {
     'sticker',
   ];
 
-  // #CLAUDE_171
+  
   // Mirrors a fromMe message into Chatwoot so the agent sees the whole chat.
   // Skipped when:
   //   - chatWoot.syncSelfMessages === false
@@ -234,7 +234,7 @@ export default class chatWootClient {
   //   }
   // }
 
-  // #CLAUDE_171
+  
   // In a fromMe message the sender is the session itself; the Chatwoot contact
   // is the other side of the chat (message.to / chatId).
   private recipientAsSender(message: any) {
@@ -254,7 +254,7 @@ export default class chatWootClient {
   async sendMessage(client: any, message: any) {
     if (message.isGroupMsg || message.chatId.indexOf('@broadcast') > 0) return;
 
-    // #CLAUDE_171
+    
     // fromMe = sent from the phone (or the API): it goes to Chatwoot as
     // "outgoing" and with source_id "wpp:<id>", so the message_created webhook
     // for it is ignored by the /chatwoot route instead of being sent again.
@@ -309,7 +309,7 @@ export default class chatWootClient {
           contentType: message.mimetype,
         });
 
-        // #CLAUDE_171
+        
         data.append('message_type', messageType);
         data.append('private', 'false');
         if (sourceId) data.append('source_id', sourceId);
@@ -330,7 +330,7 @@ export default class chatWootClient {
 
         return result;
       } else {
-        // #CLAUDE_171
+        
         const body = {
           content: message.body,
           message_type: messageType,

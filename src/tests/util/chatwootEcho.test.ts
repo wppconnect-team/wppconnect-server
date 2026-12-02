@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// #CLAUDE_171
+
 import {
   CHATWOOT_ECHO_MAX_WAIT_MS,
   CHATWOOT_ECHO_TTL_MS,

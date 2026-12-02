@@ -17,7 +17,7 @@ import { createServer, Server } from 'http';
 import { AddressInfo } from 'net';
 
 import ChatWootClient from '../../util/chatWootClient';
-// #CLAUDE_171
+
 import {
   clearChatwootEchoState,
   trackChatwootSend,
@@ -190,7 +190,7 @@ it.each(['../admin', '//other.invalid', '1?injected=true', '1#fragment'])(
   (account_id) => expect(() => client({ account_id })).toThrow()
 );
 
-// #CLAUDE_171
+
 describe('fromMe messages (sent from the phone)', () => {
   const fromMe = {
     id: 'true_5511888888888@c.us_3EB0ABC',
@@ -264,7 +264,7 @@ describe('fromMe messages (sent from the phone)', () => {
   });
 });
 
-// #CLAUDE_171
+
 describe('mirrorSelfMessage filters', () => {
   const self = {
     id: 'true_5511888888888@c.us_3EB0DEF',

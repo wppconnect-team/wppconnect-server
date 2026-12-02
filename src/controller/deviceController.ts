@@ -16,7 +16,7 @@
 import { Chat } from '@wppconnect-team/wppconnect';
 import { Request, Response } from 'express';
 
-// #CLAUDE_171
+
 import { isWppOriginated, trackChatwootSend } from '../util/chatwootEcho';
 import { deleteMessageWithResult } from '../util/deleteMessageWithResult';
 import { callWebHook, contactToArray, unlinkAsync } from '../util/functions';
@@ -2514,7 +2514,7 @@ export async function getVotes(req: Request, res: Response) {
   }
 }
 
-// #CLAUDE_171
+
 // WhatsApp recipient of a Chatwoot contact: the phone number when there is one,
 // otherwise the "<lid>@lid" identifier set by chatWootClient.createContact.
 export function chatwootRecipient(sender: any): string {
@@ -2592,7 +2592,7 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
         .json({ status: 'success', message: 'Success on receive chatwoot' });
     }
 
-    // #CLAUDE_171
+    
     // Contacts created from a LID may have no phone_number in Chatwoot (only the
     // "<lid>@lid" identifier). Reading phone_number.replace() threw a TypeError.
     const {
@@ -2601,7 +2601,7 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
       message = req.body.conversation.messages[0],
     } = req.body;
 
-    // #CLAUDE_171
+    
     if (event === 'message_created' && message_type === 'outgoing' && !phone) {
       req.logger?.warn?.(
         '[chatWoot] Contact without phone_number or identifier, ignored.'
@@ -2616,14 +2616,14 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
         .status(200)
         .json({ status: 'success', message: 'Success on receive chatwoot' });
 
-    // #CLAUDE_171
+    
     // Created by WPPConnect itself (e.g. sent from the phone and mirrored to
     // Chatwoot): it is already on WhatsApp, sending it again would duplicate it.
     if (isWppOriginated(req.body.source_id))
       return res
         .status(200)
         .json({ status: 'success', message: 'Success on receive chatwoot' });
-    // #CLAUDE_171
+    
     // Every send below is tracked so its fromMe echo (onAnyMessage) is not
     // mirrored back into Chatwoot as a duplicate.
     const session = String(client.session ?? req.params.session);
