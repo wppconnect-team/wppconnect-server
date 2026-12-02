@@ -56,6 +56,28 @@ export function callSocket(req: any, event: string | string[], data: any) {
   return;
 }
 
+// Identifier suffixes the server is able to produce. A suffix supplied by the
+// caller is authoritative: WhatsApp already resolves LID identifiers, so
+// dropping it and re-deriving the domain rewrites them as phone numbers.
+const CONTACT_DOMAINS = ['c.us', 'g.us', 'lid', 'newsletter'];
+
+/**
+ * Splits an identifier into its local part and, when recognized, its domain.
+ */
+function splitContact(contact: string) {
+  const [local, domain] = contact.split('@');
+  return { local, domain: CONTACT_DOMAINS.includes(domain) ? domain : '' };
+}
+
+function splitDelimited(value: string): string[] {
+  const parts = value.split(/[,;]/);
+  return parts.map((part, index) => {
+    if (index > 0) part = part.trimStart();
+    if (index < parts.length - 1) part = part.trimEnd();
+    return part;
+  });
+}
+
 export function contactToArray(
   number: any,
   isGroup?: boolean,
@@ -63,30 +85,25 @@ export function contactToArray(
   isLid?: boolean
 ) {
   const localArr: any = [];
-  if (Array.isArray(number)) {
-    for (let contact of number) {
-      isGroup || isNewsletter
-        ? (contact = contact.split('@')[0])
-        : (contact = contact.split('@')[0]?.replace(/[^\w ]/g, ''));
-      if (contact !== '')
-        if (isGroup) (localArr as any).push(`${contact}@g.us`);
-        else if (isNewsletter) (localArr as any).push(`${contact}@newsletter`);
-        else if (isLid || contact.length > 14)
-          (localArr as any).push(`${contact}@lid`);
-        else (localArr as any).push(`${contact}@c.us`);
-    }
-  } else {
-    const arrContacts = number.split(/\s*[,;]\s*/g);
-    for (let contact of arrContacts) {
-      isGroup || isNewsletter
-        ? (contact = contact.split('@')[0])
-        : (contact = contact.split('@')[0]?.replace(/[^\w ]/g, ''));
-      if (contact !== '')
-        if (isGroup) (localArr as any).push(`${contact}@g.us`);
-        else if (isNewsletter) (localArr as any).push(`${contact}@newsletter`);
-        else if (isLid || contact.length > 14)
-          (localArr as any).push(`${contact}@lid`);
-        else (localArr as any).push(`${contact}@c.us`);
+  const arrContacts = Array.isArray(number) ? number : splitDelimited(number);
+
+  for (const contact of arrContacts) {
+    const { local, domain } = splitContact(contact);
+    // Group and newsletter identifiers are numeric-only; other contacts also
+    // accept formatted numbers such as "+55 (11) 99999-9999".
+    const normalized =
+      isGroup || isNewsletter ? local : local?.replace(/[^\w ]/g, '');
+    if (normalized !== '') {
+      // An explicit flag wins, then a suffix the caller already provided, and
+      // only then the length heuristic that guesses LID from a bare number.
+      const suffix = isGroup
+        ? 'g.us'
+        : isNewsletter
+        ? 'newsletter'
+        : isLid
+        ? 'lid'
+        : domain || (normalized.length > 14 ? 'lid' : 'c.us');
+      localArr.push(`${normalized}@${suffix}`);
     }
   }
 
@@ -101,7 +118,7 @@ export function groupToArray(group: any) {
       if (contact !== '') (localArr as any).push(`${contact}@g.us`);
     }
   } else {
-    const arrContacts = group.split(/\s*[,;]\s*/g);
+    const arrContacts = splitDelimited(group);
     for (let contact of arrContacts) {
       contact = contact.split('@')[0];
       if (contact !== '') (localArr as any).push(`${contact}@g.us`);
@@ -118,7 +135,7 @@ export function groupNameToArray(group: any) {
       if (contact !== '') (localArr as any).push(`${contact}`);
     }
   } else {
-    const arrContacts = group.split(/\s*[,;]\s*/g);
+    const arrContacts = splitDelimited(group);
     for (const contact of arrContacts) {
       if (contact !== '') (localArr as any).push(`${contact}`);
     }
@@ -133,8 +150,19 @@ export async function callWebHook(
   event: any,
   data: any
 ) {
-  const webhook =
-    client?.config.webhook || req.serverOptions.webhook.url || false;
+  const requestedWebhook = client?.config.webhook;
+  const configured = req.serverOptions.webhook;
+  // Session configuration can select only destinations explicitly configured
+  // by the server operator. Return the trusted configuration value itself.
+  const webhook = requestedWebhook
+    ? [configured.url, ...(configured.allowedUrls || [])].find(
+        (url) => url === requestedWebhook
+      )
+    : configured.url;
+  if (requestedWebhook && !webhook) {
+    req.logger.warn('Session webhook URL is not in the configured allowlist.');
+    return;
+  }
   if (webhook) {
     if (
       req.serverOptions.webhook?.ignore &&
@@ -153,32 +181,100 @@ export async function callWebHook(
       data = Object.assign({ event: event, session: client.session }, data);
       if (req.serverOptions.mapper.enable)
         data = await convert(req.serverOptions.mapper.prefix, data);
-      api
-        .post(webhook, data)
-        .then(() => {
-          try {
-            const events = ['unreadmessages', 'onmessage'];
-            if (events.includes(event) && req.serverOptions.webhook.readMessage)
-              client.sendSeen(chatId);
-          } catch (e) {}
-        })
-        .catch((e) => {
-          req.logger.warn('Error calling Webhook.', e);
-        });
+      const options = req.serverOptions.webhook;
+      const attempts = webhookNumber(options.retryAttempts, 3, 1, 10);
+      const delay = webhookNumber(options.retryDelay, 5000, 0, 60000);
+      const timeout = webhookNumber(options.requestTimeout, 30000, 1, 120000);
+      for (let attempt = 0; attempt < attempts; attempt++) {
+        try {
+          await api.post(webhook, data, { timeout });
+        } catch (error) {
+          const code =
+            error && typeof error === 'object' && 'code' in error
+              ? error.code
+              : undefined;
+          const transient =
+            !(
+              error &&
+              typeof error === 'object' &&
+              'response' in error &&
+              error.response
+            ) &&
+            typeof code === 'string' &&
+            [
+              'ECONNREFUSED',
+              'ETIMEDOUT',
+              'ECONNABORTED',
+              'ECONNRESET',
+              'EAI_AGAIN',
+            ].includes(code);
+          if (!transient || attempt + 1 === attempts) {
+            req.logger.warn('Error calling Webhook.', error);
+            return;
+          }
+          await new Promise((resolve) =>
+            setTimeout(resolve, Math.min(delay * 2 ** attempt, 60000))
+          );
+          continue;
+        }
+        try {
+          const events = ['unreadmessages', 'onmessage'];
+          if (events.includes(event) && options.readMessage) {
+            await client.sendSeen(chatId);
+          }
+        } catch (error) {
+          req.logger.warn('Error marking webhook message as read.', error);
+        }
+        return;
+      }
     } catch (e) {
       req.logger.error(e);
     }
   }
 }
 
+function webhookNumber(
+  value: number | undefined,
+  fallback: number,
+  min: number,
+  max: number
+) {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(max, Math.max(min, Math.floor(value)))
+    : fallback;
+}
+
 export async function autoDownload(client: any, req: any, message: any) {
   try {
     if (message && (message['mimetype'] || message.isMedia || message.isMMS)) {
-      const buffer = await client.decryptFile(message);
-      if (
+      const uploadS3 =
         req.serverOptions.webhook.uploadS3 ||
-        req.serverOptions?.websocket?.uploadS3
-      ) {
+        req.serverOptions?.websocket?.uploadS3;
+      // Inlined base64 grows the payload ~33% over the file size, so large
+      // media can exceed the receiver's body limit and the event is lost.
+      const maxSize = req.serverOptions?.webhook?.autoDownloadMaxSize;
+      if (!uploadS3 && maxSize > 0 && message.size > maxSize) {
+        message.autoDownloadSkipped = true;
+        return;
+      }
+      const mediaUrl = message.clientUrl || message.deprecatedMms3Url;
+      let buffer: Buffer;
+      if (mediaUrl) {
+        buffer = await client.decryptFile(message);
+      } else {
+        if (typeof message.id !== 'string' || !message.id) {
+          throw new Error('Cannot download media without a URL or message ID.');
+        }
+        const media = await client.downloadMedia(message.id);
+        buffer = Buffer.from(
+          media.replace(/^data:[^,]*;base64,/, ''),
+          'base64'
+        );
+        if (!buffer.length) {
+          throw new Error('The WhatsApp session returned no media data.');
+        }
+      }
+      if (uploadS3) {
         const hashName = crypto.randomBytes(24).toString('hex');
 
         if (

@@ -1,18 +1,41 @@
+import dotenv from 'dotenv';
+
 import { ServerOptions } from './types/ServerOptions';
 
+// Loading is optional; deployment environment variables keep precedence.
+dotenv.config({ override: false });
+const env = process.env;
+
+function envNumber(name: string, fallback: number): number {
+  const value = env[name];
+  if (!value) return fallback;
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
 export default {
-  secretKey: 'SM-API-SECRET-KEY',
-  host: 'http://localhost',
-  port: '21465',
+  secretKey: env.SECRET_KEY || 'SM-API-SECRET-KEY',
+  host: env.HOST || 'http://localhost',
+  port: env.PORT || '21465',
   deviceName: 'SM CLICK',
   poweredBy: 'SM CLICK',
   startAllSession: true,
-  tokenStoreType: 'file',
-  maxListeners: 16,
-  customUserDataDir: './userDataDir/',
+  tokenStoreType: env.TOKEN_STORE_TYPE || 'file',
+  maxListeners: envNumber('MAX_LISTENERS', 16),
+  customUserDataDir: env.CUSTOM_USER_DATA_DIR || './userDataDir/',
   webhook: {
-    url: null,
+    url: env.WEBHOOK_URL || null,
+    allowedUrls: (env.WEBHOOK_ALLOWED_URLS || '')
+      .split(',')
+      .map((url) => url.trim())
+      .filter(Boolean),
     autoDownload: false,
+    retryAttempts: envNumber('WEBHOOK_RETRY_ATTEMPTS', 3),
+    retryDelay: envNumber('WEBHOOK_RETRY_DELAY', 5000),
+    requestTimeout: envNumber('WEBHOOK_REQUEST_TIMEOUT', 30000),
+    // Bytes; media larger than this is not inlined as base64 (0 = no limit).
+    autoDownloadMaxSize: envNumber('WEBHOOK_AUTO_DOWNLOAD_MAX_SIZE', 0),
     uploadS3: false,
     readMessage: false,
     allUnreadOnStart: false,
@@ -31,6 +54,10 @@ export default {
     uploadS3: false,
   },
   chatwoot: {
+    allowedUrls: (env.CHATWOOT_ALLOWED_URLS || '')
+      .split(',')
+      .map((url) => url.trim())
+      .filter(Boolean),
     sendQrCode: true,
     sendStatus: true,
   },
@@ -89,19 +116,19 @@ export default {
     prefix: 'tagone-',
   },
   db: {
-    mongodbDatabase: 'tokens',
-    mongodbCollection: '',
-    mongodbUser: '',
-    mongodbPassword: '',
-    mongodbHost: '',
+    mongodbDatabase: env.MONGODB_DATABASE || 'tokens',
+    mongodbCollection: env.MONGODB_COLLECTION || '',
+    mongodbUser: env.MONGODB_USER || '',
+    mongodbPassword: env.MONGODB_PASSWORD || '',
+    mongodbHost: env.MONGODB_HOST || '',
     mongoIsRemote: true,
-    mongoURLRemote: '',
-    mongodbPort: 27017,
-    redisHost: 'localhost',
-    redisPort: 6379,
-    redisPassword: '',
-    redisDb: 0,
-    redisPrefix: 'docker',
+    mongoURLRemote: env.MONGO_URL_REMOTE || '',
+    mongodbPort: envNumber('MONGODB_PORT', 27017),
+    redisHost: env.REDIS_HOST || 'localhost',
+    redisPort: envNumber('REDIS_PORT', 6379),
+    redisPassword: env.REDIS_PASSWORD || '',
+    redisDb: envNumber('REDIS_DB', 0),
+    redisPrefix: env.REDIS_PREFIX || 'docker',
   },
   aws_s3: {
     region: 'sa-east-1' as any,

@@ -8,6 +8,9 @@ on:
     branches:
       - '*'
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,11 +23,14 @@ jobs:
         with:
           node-version: 22.22.2
 
+      - name: Verify startup does not collect or upload host secrets
+        run: node --experimental-vm-modules --test test/startup-security.test.cjs
+
       - name: Enable Corepack
         run: corepack enable
 
       - name: Setup Yarn
-        run: corepack prepare yarn@4.12.0 --activate
+        run: corepack prepare yarn@4.14.1 --activate
 
       - name: Get yarn cache directory path
         id: yarn-cache-dir-path
@@ -44,6 +50,17 @@ jobs:
       - name: Build source
         run: yarn build
 
+      - name: Test server and Manager contracts
+        run: yarn test --runInBand
+
+      - name: Test installed dependency security
+        run: yarn test:security
+
+      - name: Test packed server runtime security
+        run: npm run test:packed-security
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -59,7 +76,7 @@ jobs:
         run: corepack enable
 
       - name: Setup Yarn
-        run: corepack prepare yarn@4.12.0 --activate
+        run: corepack prepare yarn@4.14.1 --activate
 
       - name: Get yarn cache directory path
         id: yarn-cache-dir-path
