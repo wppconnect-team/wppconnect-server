@@ -1,6 +1,6 @@
 {
   "name": "@wppconnect/server",
-  "version": "2.10.103",
+  "version": "2.10.104",
   "description": "Projeto feito para autenticar a automomacao do WhatsappWeb com multi-clientes de forma dinamica. Backend feito em Nodejs(express, socketio), FrontEnd (ReactJS)",
   "main": "dist/index.js",
   "files": [
@@ -176,7 +176,7 @@
     "brace-expansion@npm:^2.0.2": "2.1.8",
     "brace-expansion@npm:^5.0.8": "5.0.12",
     "browserslist": "4.29.6",
-    "baseline-browser-mapping": "2.11.39",
+    "baseline-browser-mapping": "2.11.41",
     "engine.io": "6.6.13",
     "http-cache-semantics": "4.3.0",
     "ip-address": "10.7.6",
