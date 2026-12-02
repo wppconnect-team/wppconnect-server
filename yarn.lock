@@ -5294,12 +5294,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wppconnect-team/wppconnect@npm:^2.4.7":
-  version: 2.4.7
-  resolution: "@wppconnect-team/wppconnect@npm:2.4.7"
+"@wppconnect-team/wppconnect@npm:^2.4.8":
+  version: 2.4.8
+  resolution: "@wppconnect-team/wppconnect@npm:2.4.8"
   dependencies:
     "@img/sharp-win32-x64": "npm:^0.35.5"
-    "@wppconnect/wa-js": "npm:^4.8.5"
+    "@wppconnect/wa-js": "npm:^4.8.6"
     "@wppconnect/wa-version": "npm:^1.5.4472"
     atob: "npm:^2.1.2"
     axios: "npm:^1.21.1"
@@ -5332,7 +5332,7 @@ __metadata:
       optional: true
     fsevents:
       optional: true
-  checksum: 10c0/9635b71c682b39a7e9f32af061016fb58afff8199b83fb2c77805783c81e19d77fe9ec09224d24e516dc76909e2ce93a552d62f3431f1e8f298afdc29eb8780a
+  checksum: 10c0/bba2f9b542e722b50e5e2a3c4ebdde7ac3c7cb1f493384d8270b15e5e166310526860c31918a6120159628e1c29bb425b98eb4d204c64dfe97618058624a3562
   languageName: node
   linkType: hard
 
@@ -5367,7 +5367,7 @@ __metadata:
     "@types/unzipper": "npm:^0.10.11"
     "@typescript-eslint/eslint-plugin": "npm:^7.18.0"
     "@typescript-eslint/parser": "npm:^8.73.0"
-    "@wppconnect-team/wppconnect": "npm:^2.4.7"
+    "@wppconnect-team/wppconnect": "npm:^2.4.8"
     archiver: "npm:^7.0.1"
     axios: "npm:1.21.1"
     bcrypt: "npm:^6.0.0"
@@ -5427,10 +5427,10 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@wppconnect/wa-js@npm:^4.8.5":
-  version: 4.8.5
-  resolution: "@wppconnect/wa-js@npm:4.8.5"
-  checksum: 10c0/2844c51e020fea45f40a7116967efe3e107458e5bea59d32fefa5d4d920ad638ab7b059cda0814fba1b35fa5d41655118f6e5b90d04a3b2a2638d27b80e7d188
+"@wppconnect/wa-js@npm:^4.8.6":
+  version: 4.8.6
+  resolution: "@wppconnect/wa-js@npm:4.8.6"
+  checksum: 10c0/6bc77bb8a7b7af20e5a8f3b9ddac126e60a85e3a347b4beaace33896509e159ee8e889747aed1e1ce9a592e98615db1befd66cf794367402c31406877ddd9235
   languageName: node
   linkType: hard
 
