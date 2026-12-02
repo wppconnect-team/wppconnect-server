@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import CreateSessionUtil from '../../util/createSessionUtil';
-import { clientsArray, eventEmitter } from '../../util/sessionUtil';
+import { clientsArray } from '../../util/sessionUtil';
 
 jest.mock('@wppconnect-team/wppconnect', () => ({
   create: jest.fn(),
@@ -297,12 +297,42 @@ describe('CreateSessionUtil initialization ownership', () => {
   });
 });
 
+describe('Community comment forwarding', () => {
+  it('forwards the same event to Socket.IO and webhook', async () => {
+    const util = new CreateSessionUtil();
+    let callback: (event: unknown) => void = () => {};
+    const client = {
+      onCommentMessage: jest.fn((cb) => {
+        callback = cb;
+      }),
+    };
+    const req = { io: { emit: jest.fn() } };
+    await util.onCommentMessage(client as any, req as any);
+    const event = {
+      action: 'update',
+      comment: { id: 'reply', parentMsgId: 'parent', type: 'revoked' },
+    };
+    callback(event);
+    expect(req.io.emit).toHaveBeenCalledWith('oncommentmessage', event);
+    expect(
+      jest.requireMock('../../util/functions').callWebHook
+    ).toHaveBeenCalledWith(client, req, 'oncommentmessage', event);
+  });
+  it('keeps older WPPConnect clients usable', async () => {
+    await expect(
+      new CreateSessionUtil().onCommentMessage({} as any, {} as any)
+    ).resolves.toBeUndefined();
+  });
+});
 
 describe('CreateSessionUtil self messages (Chatwoot mirroring)', () => {
   async function anyMessageHandler() {
     let handler: any;
     const client: any = {
       session: 'self-test',
+      _chatWootClient: {
+        mirrorSelfMessage: jest.fn().mockResolvedValue(undefined),
+      },
       onMessage: jest.fn(),
       onAnyMessage: jest.fn((fn) => (handler = fn)),
       onIncomingCall: jest.fn(),
@@ -315,21 +345,23 @@ describe('CreateSessionUtil self messages (Chatwoot mirroring)', () => {
       },
       logger: { info: jest.fn(), error: jest.fn() },
     };
+    clientsArray[client.session] = client;
     await new CreateSessionUtil().listenMessages(client, req);
     return { handler, client };
   }
 
-  afterEach(() =>
-    eventEmitter.removeAllListeners('mensagem-propria-self-test')
-  );
+  afterEach(() => {
+    delete clientsArray['self-test'];
+  });
 
-  it('emits mensagem-propria only for fromMe messages', async () => {
+  it('mirrors only self messages through the current Chatwoot client', async () => {
     const { handler, client } = await anyMessageHandler();
-    const listener = jest.fn();
-    eventEmitter.on('mensagem-propria-self-test', listener);
+    const listener = client._chatWootClient.mirrorSelfMessage;
 
     await handler({ id: 'a', fromMe: true, type: 'chat', body: 'x' });
     await handler({ id: 'b', fromMe: false, type: 'chat', body: 'y' });
+    delete clientsArray['self-test'];
+    await handler({ id: 'c', fromMe: true, type: 'chat', body: 'z' });
 
     expect(listener).toHaveBeenCalledTimes(1);
     expect(listener).toHaveBeenCalledWith(

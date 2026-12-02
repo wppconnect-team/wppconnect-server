@@ -20,7 +20,6 @@ import { AddressInfo } from 'net';
 
 import verifyToken, { clearVerifiedTokens } from '../../middleware/auth';
 import routes from '../../routes';
-
 import { isChatwootEcho } from '../../util/chatwootEcho';
 import { clientsArray } from '../../util/sessionUtil';
 
@@ -203,7 +202,6 @@ it.each(['file', 'audio'])(
   }
 );
 
-
 it('ignores messages that WPPConnect itself created in Chatwoot (source_id wpp:)', async () => {
   const body: any = {
     ...payload(),
@@ -213,13 +211,11 @@ it('ignores messages that WPPConnect itself created in Chatwoot (source_id wpp:)
   expect(client.sendText).not.toHaveBeenCalled();
 });
 
-
 it('still sends messages whose source_id came from elsewhere', async () => {
   const body: any = { ...payload(), source_id: 'WAID:other' };
   expect((await post(body, token)).status).toBe(200);
   expect(client.sendText).toHaveBeenCalledTimes(1);
 });
-
 
 it('sends to the LID identifier when the Chatwoot contact has no phone_number', async () => {
   const body: any = payload();
@@ -234,14 +230,20 @@ it('sends to the LID identifier when the Chatwoot contact has no phone_number', 
   );
 });
 
-
-it('acknowledges without sending when the contact has neither phone nor identifier', async () => {
+it('rejects outgoing messages when the contact has neither phone nor identifier', async () => {
   const body: any = payload();
   body.conversation.meta.sender = { phone_number: null };
-  expect((await post(body, token)).status).toBe(200);
+  expect((await post(body, token)).status).toBe(400);
   expect(client.sendText).not.toHaveBeenCalled();
 });
 
+it('rejects an outgoing event without message details', async () => {
+  const body: any = payload();
+  delete body.message;
+  delete body.conversation.messages;
+  expect((await post(body, token)).status).toBe(400);
+  expect(client.sendText).not.toHaveBeenCalled();
+});
 
 it.each(['text', 'file', 'audio'])(
   'remembers the WhatsApp id of a %s sent from Chatwoot as an echo',

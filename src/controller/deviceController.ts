@@ -25,9 +25,6 @@ import {
   emitIncomingAudio,
 } from '../util/callMediaUtil';
 import * as CallUtil from '../util/callUtil';
-
-
-
 import { isWppOriginated, trackChatwootSend } from '../util/chatwootEcho';
 import { deleteMessageWithResult } from '../util/deleteMessageWithResult';
 import { callWebHook, contactToArray, unlinkAsync } from '../util/functions';
@@ -2525,16 +2522,6 @@ export async function getVotes(req: Request, res: Response) {
   }
 }
 
-
-// WhatsApp recipient of a Chatwoot contact: the phone number when there is one,
-// otherwise the "<lid>@lid" identifier set by chatWootClient.createContact.
-export function chatwootRecipient(sender: any): string {
-  const digits = String(sender?.phone_number ?? '').replace(/\D/g, '');
-  if (digits) return digits;
-  const identifier = String(sender?.identifier ?? '').trim();
-  return /^\d+@(lid|c\.us)$/.test(identifier) ? identifier : '';
-}
-
 export async function chatWoot(req: Request, res: Response): Promise<any> {
   /**
      #swagger.tags = ["Misc"]
@@ -2603,71 +2590,55 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
         .json({ status: 'success', message: 'Success on receive chatwoot' });
     }
 
-
-    // Contacts created from a LID may have no phone_number in Chatwoot (only the
-    // "<lid>@lid" identifier). Reading phone_number.replace() threw a TypeError.
-    const {
-      phone = chatwootRecipient(req.body.conversation.meta?.sender),
-      message = req.body.conversation.messages[0],
-    } = req.body;
-
-
-    if (event === 'message_created' && message_type === 'outgoing' && !phone) {
-      req.logger?.warn?.(
-        '[chatWoot] Contact without phone_number or identifier, ignored.'
-      );
-      return res
-        .status(200)
-        .json({ status: 'success', message: 'Success on receive chatwoot' });
-    }
-
-    if (event !== 'message_created' || message_type !== 'outgoing')
-      return res
-        .status(200)
-        .json({ status: 'success', message: 'Success on receive chatwoot' });
-
-
-    // Created by WPPConnect itself (e.g. sent from the phone and mirrored to
-    // Chatwoot): it is already on WhatsApp, sending it again would duplicate it.
+    // Chatwoot already has a copy of messages mirrored from WhatsApp.
     if (isWppOriginated(req.body.source_id))
       return res
         .status(200)
         .json({ status: 'success', message: 'Success on receive chatwoot' });
 
+    const sender = conversation.meta?.sender;
+    const phone = req.body.phone || sender?.phone_number || sender?.identifier;
+    const message = req.body.message || conversation.messages?.[0];
+    if (typeof phone !== 'string' || !phone || !message) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Chatwoot recipient and message are required',
+      });
+    }
+
     // Every send below is tracked so its fromMe echo (onAnyMessage) is not
     // mirrored back into Chatwoot as a duplicate.
     const session = String(client.session ?? req.params.session);
     for (const contato of contactToArray(phone, false)) {
-      if (message_type == 'outgoing') {
-        if (message.attachments?.length) {
-          const base_url = `${client.config.chatWoot.baseURL
-            }/${message.attachments[0].data_url.substring(
-              message.attachments[0].data_url.indexOf('/rails/') + 1
-            )}`;
+      if (message.attachments?.length) {
+        const base_url = `${
+          client.config.chatWoot.baseURL
+        }/${message.attachments[0].data_url.substring(
+          message.attachments[0].data_url.indexOf('/rails/') + 1
+        )}`;
 
-          // Check if attachments is Push-to-talk and send this
-          if (message.attachments[0].file_type === 'audio') {
-            await trackChatwootSend(
-              session,
-              client.sendPtt(
-                `${contato}`,
-                base_url,
-                'Voice Audio',
-                message.content
-              )
-            );
-          } else {
-            await trackChatwootSend(
-              session,
-              client.sendFile(`${contato}`, base_url, 'file', message.content)
-            );
-          }
+        // Check if attachments is Push-to-talk and send this
+        if (message.attachments[0].file_type === 'audio') {
+          await trackChatwootSend(
+            session,
+            client.sendPtt(
+              `${contato}`,
+              base_url,
+              'Voice Audio',
+              message.content
+            )
+          );
         } else {
           await trackChatwootSend(
             session,
-            client.sendText(contato, message.content)
+            client.sendFile(`${contato}`, base_url, 'file', message.content)
           );
         }
+      } else {
+        await trackChatwootSend(
+          session,
+          client.sendText(contato, message.content)
+        );
       }
     }
     res

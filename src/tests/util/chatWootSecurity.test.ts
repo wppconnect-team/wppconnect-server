@@ -17,7 +17,6 @@ import { createServer, Server } from 'http';
 import { AddressInfo } from 'net';
 
 import ChatWootClient from '../../util/chatWootClient';
-
 import {
   clearChatwootEchoState,
   trackChatwootSend,
@@ -82,7 +81,6 @@ afterEach(() => {
     'qrcode-security-test',
     'status-security-test',
     'mensagem-security-test',
-    'mensagem-propria-security-test',
   ]) {
     eventEmitter.removeAllListeners(event);
   }
@@ -190,7 +188,6 @@ it.each(['../admin', '//other.invalid', '1?injected=true', '1#fragment'])(
   (account_id) => expect(() => client({ account_id })).toThrow()
 );
 
-
 describe('fromMe messages (sent from the phone)', () => {
   const fromMe = {
     id: 'true_5511888888888@c.us_3EB0ABC',
@@ -264,7 +261,6 @@ describe('fromMe messages (sent from the phone)', () => {
   });
 });
 
-
 describe('mirrorSelfMessage filters', () => {
   const self = {
     id: 'true_5511888888888@c.us_3EB0DEF',
@@ -292,6 +288,8 @@ describe('mirrorSelfMessage filters', () => {
     ['revoked', { type: 'revoked' }],
     ['empty text', { body: '' }],
     ['group', { isGroupMsg: true }],
+    ['missing message ID', { id: undefined }],
+    ['missing chat ID', { chatId: undefined }],
   ])('skips %s', async (_label, overrides) => {
     await client().mirrorSelfMessage({}, { ...self, ...overrides });
     expect(sentMessages()).toHaveLength(0);
@@ -306,13 +304,5 @@ describe('mirrorSelfMessage filters', () => {
     await trackChatwootSend('security-test', Promise.resolve({ id: self.id }));
     await client().mirrorSelfMessage({}, self);
     expect(sentMessages()).toHaveLength(0);
-  });
-
-  it('reacts to the mensagem-propria event', async () => {
-    client();
-    eventEmitter.emit('mensagem-propria-security-test', {}, self);
-    for (let i = 0; i < 50 && sentMessages().length === 0; i++)
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(sentMessages()).toHaveLength(1);
   });
 });

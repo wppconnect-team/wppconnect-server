@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-
 // Loop prevention between WhatsApp and Chatwoot.
 //
 // Messages that WPPConnect itself creates in Chatwoot (for example a message
@@ -32,7 +31,6 @@ export function isWppOriginated(sourceId: unknown): boolean {
     typeof sourceId === 'string' && sourceId.startsWith(CHATWOOT_SOURCE_PREFIX)
   );
 }
-
 
 // The other direction: a reply typed in Chatwoot is sent to WhatsApp by the
 // /chatwoot route, and WhatsApp then reports it back through onAnyMessage as a
