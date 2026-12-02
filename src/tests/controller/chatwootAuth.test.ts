@@ -20,6 +20,7 @@ import { AddressInfo } from 'net';
 
 import verifyToken, { clearVerifiedTokens } from '../../middleware/auth';
 import routes from '../../routes';
+import { isChatwootEcho } from '../../util/chatwootEcho';
 import { clientsArray } from '../../util/sessionUtil';
 
 jest.mock('../..', () => ({ logger: { error: jest.fn(), info: jest.fn() } }));
@@ -198,5 +199,67 @@ it.each(['file', 'audio'])(
       'fixture message'
     );
     expect(client.sendText).not.toHaveBeenCalled();
+  }
+);
+
+it('ignores messages that WPPConnect itself created in Chatwoot (source_id wpp:)', async () => {
+  const body: any = {
+    ...payload(),
+    source_id: 'wpp:true_5511999999999@c.us_ABC',
+  };
+  expect((await post(body, token)).status).toBe(200);
+  expect(client.sendText).not.toHaveBeenCalled();
+});
+
+it('still sends messages whose source_id came from elsewhere', async () => {
+  const body: any = { ...payload(), source_id: 'WAID:other' };
+  expect((await post(body, token)).status).toBe(200);
+  expect(client.sendText).toHaveBeenCalledTimes(1);
+});
+
+it('sends to the LID identifier when the Chatwoot contact has no phone_number', async () => {
+  const body: any = payload();
+  body.conversation.meta.sender = {
+    phone_number: null,
+    identifier: '224558254714956@lid',
+  };
+  expect((await post(body, token)).status).toBe(200);
+  expect(client.sendText).toHaveBeenCalledWith(
+    '224558254714956@lid',
+    'fixture message'
+  );
+});
+
+it('rejects outgoing messages when the contact has neither phone nor identifier', async () => {
+  const body: any = payload();
+  body.conversation.meta.sender = { phone_number: null };
+  expect((await post(body, token)).status).toBe(400);
+  expect(client.sendText).not.toHaveBeenCalled();
+});
+
+it('rejects an outgoing event without message details', async () => {
+  const body: any = payload();
+  delete body.message;
+  delete body.conversation.messages;
+  expect((await post(body, token)).status).toBe(400);
+  expect(client.sendText).not.toHaveBeenCalled();
+});
+
+it.each(['text', 'file', 'audio'])(
+  'remembers the WhatsApp id of a %s sent from Chatwoot as an echo',
+  async (kind) => {
+    const body: any = payload();
+    if (kind !== 'text')
+      body.conversation.messages[0].attachments = [
+        {
+          file_type: kind,
+          data_url: 'https://chatwoot.example.test/rails/fixture',
+        },
+      ];
+    const id = `true_5511999999999@c.us_${kind}`;
+    for (const send of [client.sendText, client.sendFile, client.sendPtt])
+      send.mockResolvedValue({ id });
+    expect((await post(body, token)).status).toBe(200);
+    expect(await isChatwootEcho(SESSION, id)).toBe(true);
   }
 );

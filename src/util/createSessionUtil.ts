@@ -549,6 +549,11 @@ export default class CreateSessionUtil {
       if (!this.isCurrentClient(client)) return;
       message.session = client.session;
 
+      if (message.fromMe === true)
+        void client._chatWootClient
+          ?.mirrorSelfMessage(client, message)
+          .catch((error) => req.logger.error(error));
+
       if (message.type === 'sticker') {
         download(message, client, req.logger);
       }

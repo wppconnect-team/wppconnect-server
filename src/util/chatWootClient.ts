@@ -18,6 +18,11 @@ import { default as FormData } from 'form-data';
 import mime from 'mime-types';
 
 import bufferutils from './bufferutils';
+import {
+  chatwootSourceId,
+  isChatwootEcho,
+  serializedMessageId,
+} from './chatwootEcho';
 // import bufferUtils from './bufferutils';
 import { eventEmitter } from './sessionUtil';
 
@@ -98,6 +103,36 @@ export default class chatWootClient {
     eventEmitter.on(`mensagem-${session}`, (client, message) => {
       this.sendMessage(client, message);
     });
+
+    this.session = session;
+  }
+
+  // Types that sendMessage knows how to mirror (text + media). Reactions,
+  // revokes, notifications, call logs etc. are not messages in Chatwoot.
+  static readonly SELF_MESSAGE_TYPES = [
+    'chat',
+    'image',
+    'video',
+    'document',
+    'ptt',
+    'audio',
+    'sticker',
+  ];
+
+  // Mirrors a fromMe message into Chatwoot so the agent sees the whole chat.
+  // Skipped when:
+  //   - chatWoot.syncSelfMessages === false
+  //   - it is history sync after (re)connecting (isMdHistoryMsg)
+  //   - it is the echo of a reply typed in Chatwoot (already there)
+  async mirrorSelfMessage(client: any, message: any) {
+    if (this.config.syncSelfMessages === false) return;
+    if (message?.fromMe !== true || message.isMdHistoryMsg) return;
+    if (!chatWootClient.SELF_MESSAGE_TYPES.includes(message.type)) return;
+    if (message.type === 'chat' && !message.body) return;
+    const id = serializedMessageId(message.id);
+    if (!id || typeof message.chatId !== 'string' || !message.chatId) return;
+    if (await isChatwootEcho(this.session, id)) return;
+    return this.sendMessage(client, message);
   }
 
   private requireId(value: unknown): string {
@@ -191,10 +226,38 @@ export default class chatWootClient {
   //   }
   // }
 
+  // In a fromMe message the sender is the session itself; the Chatwoot contact
+  // is the other side of the chat (message.to / chatId).
+  private recipientAsSender(message: any) {
+    const to = message.to;
+    const rawId =
+      serializedMessageId(to) ||
+      (to?.user && to?.server ? `${to.user}@${to.server}` : message.chatId);
+    const name =
+      message.chat?.contact?.formattedName ||
+      message.chat?.name ||
+      String(rawId).split('@')[0];
+    return {
+      ...message,
+      sender: { id: rawId, isMyContact: false, formattedName: name },
+    };
+  }
+
   async sendMessage(client: any, message: any) {
     if (message.isGroupMsg || message.chatId.indexOf('@broadcast') > 0) return;
 
-    const contact = await this.createContact(client, message);
+    // fromMe = sent from the phone (or the API): it goes to Chatwoot as
+    // "outgoing" and with source_id "wpp:<id>", so the message_created webhook
+    // for it is ignored by the /chatwoot route instead of being sent again.
+    const fromMe = message.fromMe === true;
+    const messageType = fromMe ? 'outgoing' : 'incoming';
+    const whatsappId = serializedMessageId(message.id);
+    const sourceId = fromMe && whatsappId ? chatwootSourceId(whatsappId) : '';
+
+    const contact = await this.createContact(
+      client,
+      fromMe ? this.recipientAsSender(message) : message
+    );
     const conversation = await this.createConversation(
       contact,
       message.chatId.split('@')[0]
@@ -237,8 +300,9 @@ export default class chatWootClient {
           contentType: message.mimetype,
         });
 
-        data.append('message_type', 'incoming');
+        data.append('message_type', messageType);
         data.append('private', 'false');
+        if (sourceId) data.append('source_id', sourceId);
 
         const configPost: AxiosRequestConfig = {
           baseURL: this.config.baseURL,
@@ -258,7 +322,8 @@ export default class chatWootClient {
       } else {
         const body = {
           content: message.body,
-          message_type: 'incoming',
+          message_type: messageType,
+          ...(sourceId ? { source_id: sourceId } : {}),
         };
         const endpoint = `api/v1/accounts/${
           this.account_id

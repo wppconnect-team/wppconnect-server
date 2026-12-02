@@ -25,6 +25,7 @@ import {
   emitIncomingAudio,
 } from '../util/callMediaUtil';
 import * as CallUtil from '../util/callUtil';
+import { isWppOriginated, trackChatwootSend } from '../util/chatwootEcho';
 import { deleteMessageWithResult } from '../util/deleteMessageWithResult';
 import { callWebHook, contactToArray, unlinkAsync } from '../util/functions';
 
@@ -2520,6 +2521,7 @@ export async function getVotes(req: Request, res: Response) {
       .json({ status: 'error', message: 'Error on get votes', error: error });
   }
 }
+
 export async function chatWoot(req: Request, res: Response): Promise<any> {
   /**
      #swagger.tags = ["Misc"]
@@ -2587,6 +2589,13 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
         .status(200)
         .json({ status: 'success', message: 'Success on receive chatwoot' });
     }
+
+    // Chatwoot already has a copy of messages mirrored from WhatsApp.
+    if (isWppOriginated(req.body.source_id))
+      return res
+        .status(200)
+        .json({ status: 'success', message: 'Success on receive chatwoot' });
+
     const sender = conversation.meta?.sender;
     const phone = req.body.phone || sender?.phone_number || sender?.identifier;
     const message = req.body.message || conversation.messages?.[0];
@@ -2596,34 +2605,40 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
         message: 'Chatwoot recipient and message are required',
       });
     }
-    for (const contato of contactToArray(phone, false)) {
-      if (message_type == 'outgoing') {
-        if (message.attachments?.length) {
-          const base_url = `${
-            client.config.chatWoot.baseURL
-          }/${message.attachments[0].data_url.substring(
-            message.attachments[0].data_url.indexOf('/rails/') + 1
-          )}`;
 
-          // Check if attachments is Push-to-talk and send this
-          if (message.attachments[0].file_type === 'audio') {
-            await client.sendPtt(
+    // Every send below is tracked so its fromMe echo (onAnyMessage) is not
+    // mirrored back into Chatwoot as a duplicate.
+    const session = String(client.session ?? req.params.session);
+    for (const contato of contactToArray(phone, false)) {
+      if (message.attachments?.length) {
+        const base_url = `${
+          client.config.chatWoot.baseURL
+        }/${message.attachments[0].data_url.substring(
+          message.attachments[0].data_url.indexOf('/rails/') + 1
+        )}`;
+
+        // Check if attachments is Push-to-talk and send this
+        if (message.attachments[0].file_type === 'audio') {
+          await trackChatwootSend(
+            session,
+            client.sendPtt(
               `${contato}`,
               base_url,
               'Voice Audio',
               message.content
-            );
-          } else {
-            await client.sendFile(
-              `${contato}`,
-              base_url,
-              'file',
-              message.content
-            );
-          }
+            )
+          );
         } else {
-          await client.sendText(contato, message.content);
+          await trackChatwootSend(
+            session,
+            client.sendFile(`${contato}`, base_url, 'file', message.content)
+          );
         }
+      } else {
+        await trackChatwootSend(
+          session,
+          client.sendText(contato, message.content)
+        );
       }
     }
     res
