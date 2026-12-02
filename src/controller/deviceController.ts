@@ -16,6 +16,17 @@
 import { Chat } from '@wppconnect-team/wppconnect';
 import { Request, Response } from 'express';
 
+import { getClient } from '../core/provider/useProvider';
+import {
+  activateCallMedia,
+  createMediaTicket,
+  deactivateCallMedia,
+  emitCallMediaEnded,
+  emitIncomingAudio,
+} from '../util/callMediaUtil';
+import * as CallUtil from '../util/callUtil';
+
+
 
 import { isWppOriginated, trackChatwootSend } from '../util/chatwootEcho';
 import { deleteMessageWithResult } from '../util/deleteMessageWithResult';
@@ -2592,16 +2603,15 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
         .json({ status: 'success', message: 'Success on receive chatwoot' });
     }
 
-    
+
     // Contacts created from a LID may have no phone_number in Chatwoot (only the
     // "<lid>@lid" identifier). Reading phone_number.replace() threw a TypeError.
     const {
-      message_type,
       phone = chatwootRecipient(req.body.conversation.meta?.sender),
       message = req.body.conversation.messages[0],
     } = req.body;
 
-    
+
     if (event === 'message_created' && message_type === 'outgoing' && !phone) {
       req.logger?.warn?.(
         '[chatWoot] Contact without phone_number or identifier, ignored.'
@@ -2616,25 +2626,24 @@ export async function chatWoot(req: Request, res: Response): Promise<any> {
         .status(200)
         .json({ status: 'success', message: 'Success on receive chatwoot' });
 
-    
+
     // Created by WPPConnect itself (e.g. sent from the phone and mirrored to
     // Chatwoot): it is already on WhatsApp, sending it again would duplicate it.
     if (isWppOriginated(req.body.source_id))
       return res
         .status(200)
         .json({ status: 'success', message: 'Success on receive chatwoot' });
-    
+
     // Every send below is tracked so its fromMe echo (onAnyMessage) is not
     // mirrored back into Chatwoot as a duplicate.
     const session = String(client.session ?? req.params.session);
     for (const contato of contactToArray(phone, false)) {
       if (message_type == 'outgoing') {
         if (message.attachments?.length) {
-          const base_url = `${
-            client.config.chatWoot.baseURL
-          }/${message.attachments[0].data_url.substring(
-            message.attachments[0].data_url.indexOf('/rails/') + 1
-          )}`;
+          const base_url = `${client.config.chatWoot.baseURL
+            }/${message.attachments[0].data_url.substring(
+              message.attachments[0].data_url.indexOf('/rails/') + 1
+            )}`;
 
           // Check if attachments is Push-to-talk and send this
           if (message.attachments[0].file_type === 'audio') {
