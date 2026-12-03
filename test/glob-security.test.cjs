@@ -231,13 +231,13 @@ test('modern owners use patched glob and retain synchronous and asynchronous API
   const dir = fixture();
   try {
     for (const [name, version] of Object.entries({
-      'archiver-utils': '14.0.6',
-      'test-exclude': '14.0.6',
-      rimraf: '14.0.6',
-      '@jest/reporters': '14.0.6',
-      'jest-config': '14.0.6',
-      'jest-runtime': '14.0.6',
-      cacache: '14.0.6',
+      'archiver-utils': '14.0.7',
+      'test-exclude': '14.0.7',
+      rimraf: '14.0.7',
+      '@jest/reporters': '14.0.7',
+      'jest-config': '14.0.7',
+      'jest-runtime': '14.0.7',
+      cacache: '14.0.7',
     })) {
       const caller = createRequire(require.resolve(name));
       const glob = caller('glob');
