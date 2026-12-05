@@ -73,7 +73,7 @@ test('modern glob consumers resolve the reviewed minimatch version', () => {
 test('both registry engines bound first-phase glob amplification', () => {
   for (const [modulePath, rejectsAmplification] of [
     [modern.resolve('minimatch'), true],
-    [legacyRequire.resolve('minimatch-engine'), false],
+    [legacyRequire.resolve('minimatch-engine'), true],
   ]) {
     const code = `
       const assert = require('node:assert/strict');
