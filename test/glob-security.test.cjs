@@ -45,9 +45,8 @@ test('legacy callers retain the callable API and attached matching helpers', () 
 test('the installed facade is the reviewed source and delegates to a patched registry engine', () => {
   assert.equal(
     legacyRequire('minimatch-engine/package.json').version,
-    '11.0.3'
+    '11.0.10'
   );
-  assert.equal(modern('minimatch/package.json').version, '11.0.10');
   assert.equal(
     fs.readFileSync(owner.resolve('minimatch'), 'utf8').replace(/\r\n/g, '\n'),
     fs
@@ -57,6 +56,18 @@ test('the installed facade is the reviewed source and delegates to a patched reg
       )
       .replace(/\r\n/g, '\n')
   );
+});
+
+test('modern glob consumers resolve the reviewed minimatch version', () => {
+  const parser = createRequire(require.resolve('@typescript-eslint/parser'));
+  const typescriptEstree = createRequire(
+    parser.resolve('@typescript-eslint/typescript-estree')
+  );
+  const glob = createRequire(modern.resolve('glob'));
+
+  assert.equal(modern('minimatch/package.json').version, '11.0.10');
+  assert.equal(typescriptEstree('minimatch/package.json').version, '11.0.10');
+  assert.equal(glob('minimatch/package.json').version, '11.0.10');
 });
 
 test('both registry engines bound first-phase glob amplification', () => {
