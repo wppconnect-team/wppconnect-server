@@ -293,16 +293,23 @@ export async function defaultProcessEnumerator(): Promise<ProcessEntry[]> {
       }
     }
   } else {
-    try {
-      const { stdout } = await execFilePromise(
-        'ps',
-        ['-ax', '-o', 'pid=,ppid=,args='],
-        { maxBuffer: 20 * 1024 * 1024 }
-      );
-      return parsePsOutput(stdout);
-    } catch {
-      return [];
+    // procps/BSD `ps` needs -ax to list every process. BusyBox `ps` (Alpine,
+    // used by the Docker image) rejects -ax but already lists every process
+    // without it, so retry without the flag before giving up.
+    for (const args of [
+      ['-ax', '-o', 'pid=,ppid=,args='],
+      ['-o', 'pid=,ppid=,args='],
+    ]) {
+      try {
+        const { stdout } = await execFilePromise('ps', args, {
+          maxBuffer: 20 * 1024 * 1024,
+        });
+        return parsePsOutput(stdout);
+      } catch {
+        // Try the next form.
+      }
     }
+    return [];
   }
 }
 
