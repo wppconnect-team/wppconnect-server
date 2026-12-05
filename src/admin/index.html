@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en" data-lang="__WEB_INTERFACE_LANGUAGE__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WPPConnect Admin</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #14171c; --muted: #646b76;
+    --line: #e3e6ea; --grid: #eef0f3; --accent: #1f7a5c; --accent-2: #3b6fd4;
+    --ok: #1f7a5c; --ok-bg: #e3f3ec; --warn: #9a6400; --warn-bg: #fbf0da;
+    --bad: #b3261e; --bad-bg: #fbe5e3; --idle: #646b76; --idle-bg: #eef0f3;
+    --radius: 10px;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+    --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216; --panel: #171b21; --text: #e7eaee; --muted: #9aa3ae;
+      --line: #262c34; --grid: #20252c; --accent: #4cc39a; --accent-2: #7aa2f7;
+      --ok: #4cc39a; --ok-bg: #173229; --warn: #e3b34a; --warn-bg: #352a12;
+      --bad: #f08a80; --bad-bg: #3a1a18; --idle: #9aa3ae; --idle-bg: #232930;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+      --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  .hidden { display: none !important; }
+  h1 { font-size: 18px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  h2 { font-size: 14px; margin: 0; font-weight: 600; }
+  .muted { color: var(--muted); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+
+  /* Login */
+  .login { max-width: 360px; margin: 14vh auto 0; padding: 28px; }
+  .login p { margin: 6px 0 20px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  input[type=password] {
+    width: 100%; padding: 10px 12px; font: inherit; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  }
+  input[type=password]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--text); padding: 7px 12px;
+  }
+  button.primary { width: 100%; margin-top: 14px; padding: 10px; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .error { color: var(--bad); font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+  /* Header */
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .head-right { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 6px; }
+  .dot.stale { background: var(--warn); }
+
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { padding: 14px 16px; }
+  .kpi .label { font-size: 12px; color: var(--muted); }
+  .kpi .value { font-size: 24px; font-weight: 650; margin-top: 2px; letter-spacing: -0.02em; }
+  .kpi .sub { font-size: 12px; color: var(--muted); }
+
+  /* Chart */
+  .chart-panel { padding: 16px; margin-bottom: 16px; }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 5px 10px; background: transparent; color: var(--muted); }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--bg); color: var(--text); font-weight: 600; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin: 4px 0 6px; flex-wrap: wrap; }
+  .legend span { cursor: pointer; user-select: none; }
+  .legend span.dim { opacity: .45; }
+  .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+  .tip .row { display: flex; justify-content: space-between; gap: 14px; }
+  .tip .row span:last-child { font-weight: 600; }
+  .legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .chart { position: relative; height: 260px; }
+  .chart svg { width: 100%; height: 100%; display: block; }
+  .chart .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); text-align: center; padding: 16px; }
+  .tip {
+    position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap;
+  }
+  .tip b { display: block; margin-bottom: 2px; }
+
+  /* Table */
+  .table-panel { overflow: hidden; }
+  .table-head { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 660px; }
+  th, td { text-align: left; padding: 10px 16px; border-top: 1px solid var(--line); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); }
+  td.num, th.num { text-align: right; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--bg); }
+  tbody tr.sel { background: var(--bg); box-shadow: inset 3px 0 0 var(--accent-2); }
+  button.danger { color: var(--bad); border-color: var(--bad-bg); padding: 4px 10px; font-size: 12px; font-weight: 600; }
+  button.danger:hover { background: var(--bad-bg); }
+  button.danger:disabled { opacity: .5; cursor: default; }
+  td:first-child, .badge { white-space: nowrap; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+  .b-ok { color: var(--ok); background: var(--ok-bg); }
+  .b-warn { color: var(--warn); background: var(--warn-bg); }
+  .b-bad { color: var(--bad); background: var(--bad-bg); }
+  .b-idle { color: var(--idle); background: var(--idle-bg); }
+  .bar { display: inline-block; width: 60px; height: 6px; border-radius: 3px; background: var(--grid); vertical-align: middle; margin-left: 8px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--accent); }
+  .note { padding: 10px 16px; font-size: 12px; color: var(--warn); background: var(--warn-bg); border-top: 1px solid var(--line); }
+
+  @media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi.wide { grid-column: span 2; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Login -->
+  <form id="login" class="panel login hidden" autocomplete="off">
+    <h1>WPPConnect Admin</h1>
+    <p class="muted" data-i18n-html="loginIntro"></p>
+    <label for="pw" data-i18n="password"></label>
+    <input id="pw" type="password" required autofocus>
+    <button class="primary" type="submit" data-i18n="signIn"></button>
+    <div class="error" id="loginErr"></div>
+  </form>
+
+  <!-- Dashboard -->
+  <main id="app" class="hidden">
+    <header>
+      <div>
+        <h1>WPPConnect Admin</h1>
+        <div class="muted" style="font-size:12px" data-i18n="subtitle"></div>
+      </div>
+      <div class="head-right">
+        <span class="muted"><span class="dot" id="liveDot"></span><span id="updated" data-i18n="updating"></span></span>
+        <button id="logout" type="button" data-i18n="signOut"></button>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="panel kpi"><div class="label" data-i18n="sessions"></div><div class="value" id="kSessions">–</div><div class="sub" data-i18n="knownByServer"></div></div>
+      <div class="panel kpi"><div class="label" data-i18n="connected"></div><div class="value" id="kConnected">–</div><div class="sub">status CONNECTED</div></div>
+      <div class="panel kpi"><div class="label" data-i18n="chromiumRunning"></div><div class="value" id="kRunning">–</div><div class="sub" id="kProcs" data-i18n="processes"></div></div>
+      <div class="panel kpi"><div class="label" data-i18n="totalCpu"></div><div class="value" id="kCpu">–</div><div class="sub" data-i18n="sumOfSessions"></div></div>
+      <div class="panel kpi wide"><div class="label" data-i18n="totalMemory"></div><div class="value" id="kMem">–</div><div class="sub" data-i18n="sumOfSessions"></div></div>
+    </section>
+
+    <section class="panel chart-panel">
+      <div class="chart-head">
+        <h2 id="chartTitle" data-i18n="history"></h2>
+        <div class="controls">
+          <div class="seg" id="metricSeg">
+            <button type="button" data-v="memory" class="on" data-i18n="memory"></button>
+            <button type="button" data-v="cpu">CPU</button>
+          </div>
+          <div class="seg" id="rangeSeg">
+            <button type="button" data-v="1h" class="on">1h</button>
+            <button type="button" data-v="6h">6h</button>
+            <button type="button" data-v="24h">24h</button>
+            <button type="button" data-v="7d">7d</button>
+          </div>
+        </div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="chart" id="chart"></div>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="table-head">
+        <h2 data-i18n="sessions"></h2>
+        <span class="muted" style="font-size:12px" data-i18n="clickHint"></span>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr>
+            <th data-i18n="session"></th><th data-i18n="status"></th><th class="num" data-i18n="processesCol"></th><th class="num">CPU</th><th class="num" data-i18n="memory"></th><th class="num" data-i18n="actions"></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="note hidden" id="note"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const I18N = {
+    en: {
+      loginIntro: 'Session resource usage. Sign in with the server <code>secretKey</code>.',
+      password: 'Password', signIn: 'Sign in', signOut: 'Sign out',
+      subtitle: 'Resource monitor per session', updating: 'Updating…', updated: 'Updated',
+      updateFailed: 'Update failed', sessions: 'Sessions', knownByServer: 'known by the server',
+      connected: 'Connected', chromiumRunning: 'Chromium running', processes: 'processes',
+      totalCpu: 'Total CPU', totalMemory: 'Total memory', sumOfSessions: 'sum of all sessions',
+      history: 'History', memory: 'Memory', allSessions: 'all sessions',
+      clickHint: 'Click a session to show it on the chart', session: 'Session', status: 'Status',
+      processesCol: 'Processes', noSessions: 'No sessions found.',
+      wrongPassword: 'Wrong password.', cannotConnect: 'Could not connect: ',
+      expired: 'Session expired, please sign in again.', usageUnavailable: 'Resource usage unavailable: ',
+      historyDisabled: 'History disabled (could not open the SQLite file).',
+      loadingHistory: 'Loading history…', noSamples: 'No samples in this period yet. History is recorded every 30s.',
+      chartLabel: 'History chart', total: 'Total', others: 'Others', actions: 'Actions', kill: 'Kill',
+      confirmKill: 'Force-kill all Chromium processes of session "{s}"? It can be started again afterwards.',
+      killed: 'Session {s} killed ({n} processes).', killFailed: 'Could not kill the session: ',
+      st: { CONNECTED: 'Connected', inChat: 'Connected', QRCODE: 'Waiting for QR', INITIALIZING: 'Starting',
+            PHONECODE: 'Phone code', CLOSED: 'Closed', DISCONNECTED: 'Disconnected', NOT_LOADED: 'Not loaded' },
+    },
+    pt_br: {
+      loginIntro: 'Uso de recursos das sessões. Entre com o <code>secretKey</code> do servidor.',
+      password: 'Senha', signIn: 'Entrar', signOut: 'Sair',
+      subtitle: 'Monitor de recursos por sessão', updating: 'Atualizando…', updated: 'Atualizado',
+      updateFailed: 'Falha ao atualizar', sessions: 'Sessões', knownByServer: 'conhecidas pelo servidor',
+      connected: 'Conectadas', chromiumRunning: 'Chromium ativos', processes: 'processos',
+      totalCpu: 'CPU total', totalMemory: 'Memória total', sumOfSessions: 'soma das sessões',
+      history: 'Histórico', memory: 'Memória', allSessions: 'todas as sessões',
+      clickHint: 'Clique numa sessão para ver no gráfico', session: 'Sessão', status: 'Status',
+      processesCol: 'Processos', noSessions: 'Nenhuma sessão encontrada.',
+      wrongPassword: 'Senha incorreta.', cannotConnect: 'Não foi possível conectar: ',
+      expired: 'Sessão expirada, entre de novo.', usageUnavailable: 'Uso de recursos indisponível: ',
+      historyDisabled: 'Histórico desativado (não foi possível abrir o SQLite).',
+      loadingHistory: 'Carregando histórico…', noSamples: 'Sem amostras ainda neste período. O histórico grava a cada 30s.',
+      chartLabel: 'Gráfico de histórico', total: 'Total', others: 'Outras', actions: 'Ações', kill: 'Matar',
+      confirmKill: 'Matar à força todos os processos do Chromium da sessão "{s}"? Ela pode ser iniciada de novo depois.',
+      killed: 'Sessão {s} encerrada ({n} processos).', killFailed: 'Não foi possível matar a sessão: ',
+      st: { CONNECTED: 'Conectada', inChat: 'Conectada', QRCODE: 'Aguardando QR', INITIALIZING: 'Iniciando',
+            PHONECODE: 'Código', CLOSED: 'Fechada', DISCONNECTED: 'Desconectada', NOT_LOADED: 'Não carregada' },
+    },
+  };
+  const LANG = I18N[document.documentElement.dataset.lang] ? document.documentElement.dataset.lang : 'en';
+  const T = I18N[LANG];
+  const t = (k) => T[k] ?? I18N.en[k] ?? k;
+  document.documentElement.lang = LANG === 'pt_br' ? 'pt-BR' : 'en';
+  for (const n of document.querySelectorAll('[data-i18n]')) n.textContent = t(n.dataset.i18n);
+  for (const n of document.querySelectorAll('[data-i18n-html]')) n.innerHTML = t(n.dataset.i18nHtml);
+
+  const $ = (id) => document.getElementById(id);
+  let state = { metric: 'memory', range: '1h', selected: null, usage: null, sessions: [], history: null };
+  let timers = [];
+  let flash = null, flashTimer = null;
+  const setFlash = (m) => { flash = m; clearTimeout(flashTimer); flashTimer = setTimeout(() => { flash = null; refresh(); }, 8000); };
+
+  // Auth rides on the HttpOnly session cookie set by /admin/api/login.
+  async function api(url, method, body) {
+    const r = await fetch(url, {
+      method: method || 'GET',
+      credentials: 'same-origin',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (r.status === 401) { const e = new Error('auth'); e.auth = true; throw e; }
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(data.message || ('HTTP ' + r.status)), { status: r.status });
+    return data;
+  }
+
+  // ---------- formatting ----------
+  const fmtMem = (b) => {
+    if (b == null || isNaN(b)) return '–';
+    const mb = b / 1048576;
+    return mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(mb < 10 && mb % 1 ? 1 : 0) + ' MB';
+  };
+  const fmtCpu = (c) => (c == null || isNaN(c)) ? '–' : (c >= 100 ? c.toFixed(0) : c.toFixed(1)) + '%';
+  const fmtVal = (v) => state.metric === 'cpu' ? fmtCpu(v) : fmtMem(v);
+  const pad = (n) => String(n).padStart(2, '0');
+  const fmtTime = (ts, long) => {
+    const d = new Date(ts * 1000);
+    const hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    return long ? pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + hm : hm;
+  };
+  const STATUS_CLASS = {
+    CONNECTED: 'b-ok', inChat: 'b-ok', QRCODE: 'b-warn', INITIALIZING: 'b-warn', PHONECODE: 'b-warn',
+    CLOSED: 'b-bad', DISCONNECTED: 'b-bad', NOT_LOADED: 'b-idle',
+  };
+
+  // ---------- auth flow ----------
+  function showLogin(msg) {
+    timers.forEach(clearInterval); timers = [];
+    $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+    $('loginErr').textContent = msg || '';
+    $('pw').value = ''; $('pw').focus();
+  }
+  function start() {
+    $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+    refresh(); loadHistory();
+    timers.push(setInterval(refresh, 10000), setInterval(loadHistory, 30000));
+  }
+  // On load: reuse a valid cookie if there is one, otherwise ask for the password.
+  async function boot() {
+    try { await api('/admin/api/sessions'); start(); }
+    catch (e) { showLogin(e.auth ? '' : t('cannotConnect') + e.message); }
+  }
+  $('login').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    try {
+      await api('/admin/api/login', 'POST', { password: $('pw').value });
+    } catch (e) {
+      return showLogin(e.auth ? t('wrongPassword') : t('cannotConnect') + e.message);
+    }
+    start();
+  });
+  $('logout').addEventListener('click', async () => {
+    await api('/admin/api/logout', 'POST').catch(() => {});
+    showLogin();
+  });
+
+  // ---------- data ----------
+  async function refresh() {
+    try {
+      const [sess, usage] = await Promise.all([
+        api('/admin/api/sessions'),
+        api('/admin/api/usage').catch((e) => { if (e.auth) throw e; return { error: e.message }; }),
+      ]);
+      state.sessions = sess.data || [];
+      state.usage = usage.data || null;
+      const msg = usage.error ? t('usageUnavailable') + usage.error : flash;
+      $('note').classList.toggle('hidden', !msg);
+      if (msg) $('note').textContent = msg;
+      renderKpis(); renderTable();
+      $('liveDot').classList.remove('stale');
+      $('updated').textContent = t('updated') + ' ' + fmtTime(Date.now() / 1000) + ':' + pad(new Date().getSeconds());
+    } catch (e) {
+      if (e.auth) return showLogin(t('expired'));
+      $('liveDot').classList.add('stale');
+      $('updated').textContent = t('updateFailed');
+    }
+  }
+  async function loadHistory() {
+    try {
+      const r = await api('/admin/api/history?range=' + state.range);
+      state.history = r.enabled ? r.data : false;
+    } catch (e) {
+      if (e.auth) return showLogin(t('expired'));
+      state.history = null;
+    }
+    renderChart();
+  }
+
+  // ---------- session colors ----------
+  // 8 validated categorical hues in fixed order; sessions are ordered by name so
+  // a session keeps its color when others appear or disappear. The 9th+ session
+  // folds into "Others".
+  const MAX_SERIES = 8;
+  function sessionColors() {
+    const names = new Set(state.sessions.map((s) => s.session));
+    for (const n of Object.keys((state.history && state.history.sessions) || {})) names.add(n);
+    const sorted = [...names].sort();
+    const map = {};
+    sorted.forEach((n, i) => { map[n] = i < MAX_SERIES ? 'var(--s' + (i + 1) + ')' : null; });
+    return map;
+  }
+  const swatch = (color) => { const d = document.createElement('span'); d.className = 'swatch'; d.style.background = color || 'var(--muted)'; return d; };
+  const select = (name) => { state.selected = state.selected === name ? null : name; renderTable(); renderChart(); };
+
+  // ---------- render: KPIs + table ----------
+  function usageBySession() {
+    const m = {};
+    for (const s of (state.usage && state.usage.sessions) || []) m[s.sessionName] = s.chromium;
+    return m;
+  }
+  function renderKpis() {
+    const by = usageBySession();
+    const vals = Object.values(by).filter(Boolean);
+    const cpu = vals.reduce((a, c) => a + c.cpu.raw, 0);
+    const mem = vals.reduce((a, c) => a + c.memory.bytes, 0);
+    const procs = vals.reduce((a, c) => a + c.processCount, 0);
+    $('kSessions').textContent = state.sessions.length;
+    $('kConnected').textContent = state.sessions.filter((s) => s.status === 'CONNECTED' || s.status === 'inChat').length;
+    $('kRunning').textContent = state.usage ? vals.length : '–';
+    $('kProcs').textContent = state.usage ? procs + ' ' + t('processes') : t('processes');
+    $('kCpu').textContent = state.usage ? fmtCpu(cpu) : '–';
+    $('kMem').textContent = state.usage ? fmtMem(mem) : '–';
+  }
+  function renderTable() {
+    const by = usageBySession();
+    const maxMem = Math.max(1, ...Object.values(by).filter(Boolean).map((c) => c.memory.bytes));
+    const rows = [...state.sessions].sort((a, b) => ((by[b.session]?.memory.bytes) || 0) - ((by[a.session]?.memory.bytes) || 0));
+    const colors = sessionColors();
+    const tbody = $('rows');
+    tbody.replaceChildren();
+    if (!rows.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td'); td.colSpan = 6; td.className = 'muted';
+      td.textContent = t('noSessions'); tr.appendChild(td); tbody.appendChild(tr);
+      return;
+    }
+    for (const s of rows) {
+      const c = by[s.session];
+      const tr = document.createElement('tr');
+      if (state.selected === s.session) tr.className = 'sel';
+      const label = T.st[s.status] || s.status, cls = STATUS_CLASS[s.status] || 'b-idle';
+      const name = document.createElement('td'); name.style.fontWeight = '600';
+      name.append(swatch(colors[s.session]), document.createTextNode(s.session));
+      const st = document.createElement('td'); const b = document.createElement('span'); b.className = 'badge ' + cls; b.textContent = label; st.appendChild(b);
+      const pr = document.createElement('td'); pr.className = 'num'; pr.textContent = c ? c.processCount : '–';
+      const cp = document.createElement('td'); cp.className = 'num'; cp.textContent = c ? fmtCpu(c.cpu.raw) : '–';
+      const me = document.createElement('td'); me.className = 'num'; me.textContent = c ? fmtMem(c.memory.bytes) : '–';
+      if (c) { const bar = document.createElement('span'); bar.className = 'bar'; const f = document.createElement('span'); f.style.width = (100 * c.memory.bytes / maxMem).toFixed(0) + '%'; bar.appendChild(f); me.appendChild(bar); }
+      const act = document.createElement('td'); act.className = 'num';
+      if (c) {
+        const kb = document.createElement('button'); kb.type = 'button'; kb.className = 'danger'; kb.textContent = t('kill');
+        kb.addEventListener('click', (ev) => { ev.stopPropagation(); killSession(s.session, kb); });
+        act.appendChild(kb);
+      } else act.textContent = '–';
+      tr.append(name, st, pr, cp, me, act);
+      tr.addEventListener('click', () => select(s.session));
+      tbody.appendChild(tr);
+    }
+  }
+
+  async function killSession(name, btn) {
+    if (!confirm(t('confirmKill').replace('{s}', name))) return;
+    btn.disabled = true;
+    try {
+      const r = await api('/admin/api/sessions/' + encodeURIComponent(name) + '/kill', 'POST');
+      setFlash(t('killed').replace('{s}', name).replace('{n}', r.data.killed.length));
+    } catch (e) {
+      if (e.auth) return showLogin(t('expired'));
+      setFlash(t('killFailed') + e.message);
+    }
+    await refresh();
+  }
+
+  // ---------- render: chart ----------
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p;
+    return 10 * p;
+  }
+  function renderChart() {
+    const box = $('chart'); box.replaceChildren();
+    const legend = $('legend'); legend.replaceChildren();
+    $('chartTitle').textContent = (state.metric === 'cpu' ? 'CPU' : t('memory')) + ' · ' + (state.selected || t('allSessions'));
+    const empty = (msg) => { const d = document.createElement('div'); d.className = 'empty'; d.textContent = msg; box.appendChild(d); };
+    if (state.history === false) return empty(t('historyDisabled'));
+    if (!state.history) return empty(t('loadingHistory'));
+
+    const h = state.history;
+    const colors = sessionColors();
+    const sessionSeries = [], others = {};
+    for (const name of Object.keys(h.sessions).sort()) {
+      if (colors[name]) sessionSeries.push({ name, key: name, color: colors[name], width: 2, pts: h.sessions[name] });
+      else for (const p of h.sessions[name]) {
+        const o = (others[p.ts] ||= { ts: p.ts, cpu: 0, memory: 0, processes: 0 });
+        o.cpu += p.cpu; o.memory += p.memory; o.processes += p.processes;
+      }
+    }
+    const otherPts = Object.values(others).sort((a, b) => a.ts - b.ts);
+    if (otherPts.length) sessionSeries.push({ name: t('others'), key: null, color: 'var(--muted)', width: 2, pts: otherPts });
+    // Total first so the session lines draw on top of it.
+    const series = [{ name: t('total'), key: null, total: true, color: 'var(--text)', width: 2.5, pts: h.total }, ...sessionSeries];
+    const dimmed = (s) => state.selected && !s.total && s.key !== state.selected;
+
+    for (const s of series) {
+      const sp = document.createElement('span');
+      if (s.total) { const i = document.createElement('i'); i.style.background = s.color; sp.appendChild(i); }
+      else sp.appendChild(swatch(s.color));
+      sp.appendChild(document.createTextNode(s.name));
+      if (dimmed(s)) sp.className = 'dim';
+      if (s.key) sp.addEventListener('click', () => select(s.key));
+      legend.appendChild(sp);
+    }
+    if (!h.total.length) return empty(t('noSamples'));
+
+    const W = box.clientWidth || 800, H = box.clientHeight || 260;
+    const M = { l: 58, r: 12, t: 10, b: 26 };
+    const iw = W - M.l - M.r, ih = H - M.t - M.b;
+    const raw = Math.max(...series.flatMap((s) => s.pts.map((p) => p[state.metric]))) * 1.08;
+    // Round memory in its display unit so the axis reads 250 MB / 500 MB or 0.5 GB / 1 GB.
+    const unit = raw >= 1073741824 ? 1073741824 : 1048576;
+    const yMax = state.metric === 'memory' ? niceMax(raw / unit) * unit : niceMax(raw);
+    const axisVal = (v) => state.metric === 'memory' && unit === 1073741824 ? +(v / unit).toFixed(2) + ' GB' : fmtVal(v);
+    const x = (ts) => M.l + ((ts - h.from) / (h.to - h.from)) * iw;
+    const y = (v) => M.t + ih - (v / yMax) * ih;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': t('chartLabel') }, box);
+
+    for (let i = 0; i <= 4; i++) {
+      const v = (yMax / 4) * i, yy = y(v);
+      el('line', { x1: M.l, x2: W - M.r, y1: yy, y2: yy, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
+      const t = el('text', { x: M.l - 8, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--muted)' }, svg); t.textContent = axisVal(v);
+    }
+    const long = h.to - h.from > 86400;
+    const ticks = W < 500 ? 3 : 5;
+    for (let i = 0; i <= ticks; i++) {
+      const ts = h.from + ((h.to - h.from) / ticks) * i;
+      const t = el('text', { x: x(ts), y: H - 8, 'text-anchor': i === 0 ? 'start' : i === ticks ? 'end' : 'middle', 'font-size': 11, fill: 'var(--muted)' }, svg);
+      t.textContent = fmtTime(ts, long);
+    }
+
+    // Break the line where samples are missing (server was down).
+    const gap = h.bucketSeconds * 3;
+    for (const s of series) {
+      let d = '', prev = null;
+      for (const p of s.pts) {
+        d += (prev && p.ts - prev.ts <= gap ? 'L' : 'M') + x(p.ts).toFixed(1) + ',' + y(p[state.metric]).toFixed(1);
+        prev = p;
+      }
+      const selected = state.selected && s.key === state.selected;
+      if (d) el('path', {
+        d, fill: 'none', stroke: s.color, 'stroke-width': selected ? 3 : s.width,
+        'stroke-opacity': dimmed(s) ? 0.18 : 1, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+      }, svg);
+    }
+
+    // Hover
+    const cross = el('line', { y1: M.t, y2: M.t + ih, stroke: 'var(--muted)', 'stroke-dasharray': '3 3', visibility: 'hidden' }, svg);
+    const dots = series.map((s) => el('circle', { r: 4, fill: s.color, stroke: 'var(--panel)', 'stroke-width': 2, visibility: 'hidden' }, svg));
+    const tip = document.createElement('div'); tip.className = 'tip hidden'; box.appendChild(tip);
+    el('rect', { x: M.l, y: M.t, width: iw, height: ih, fill: 'transparent' }, svg).addEventListener('mousemove', (ev) => {
+      const r = svg.getBoundingClientRect();
+      const px = (ev.clientX - r.left) * (W / r.width);
+      const ts = h.from + ((px - M.l) / iw) * (h.to - h.from);
+      const near = (pts) => pts.reduce((best, p) => (!best || Math.abs(p.ts - ts) < Math.abs(best.ts - ts) ? p : best), null);
+      const ref = near(series[0].pts); if (!ref) return;
+      cross.setAttribute('x1', x(ref.ts)); cross.setAttribute('x2', x(ref.ts)); cross.setAttribute('visibility', 'visible');
+      tip.replaceChildren();
+      const t = document.createElement('b'); t.textContent = fmtTime(ref.ts, true); tip.appendChild(t);
+      const rows = [];
+      series.forEach((s, i) => {
+        const p = near(s.pts);
+        if (!p || Math.abs(p.ts - ref.ts) > gap || dimmed(s)) { dots[i].setAttribute('visibility', 'hidden'); return; }
+        dots[i].setAttribute('cx', x(p.ts)); dots[i].setAttribute('cy', y(p[state.metric])); dots[i].setAttribute('visibility', 'visible');
+        rows.push({ s, v: p[state.metric] });
+      });
+      rows.sort((a, b) => (Number(!!b.s.total) - Number(!!a.s.total)) || (b.v - a.v));
+      for (const { s, v } of rows) {
+        const row = document.createElement('div'); row.className = 'row';
+        const n = document.createElement('span'); n.append(swatch(s.color), document.createTextNode(s.name));
+        const val = document.createElement('span'); val.textContent = fmtVal(v);
+        row.append(n, val); tip.appendChild(row);
+      }
+      tip.classList.remove('hidden');
+      const left = (x(ref.ts) / W) * r.width;
+      tip.style.left = Math.min(Math.max(0, left + 12), r.width - tip.offsetWidth) + 'px';
+      tip.style.top = '8px';
+    });
+    svg.addEventListener('mouseleave', () => {
+      cross.setAttribute('visibility', 'hidden'); dots.forEach((d) => d.setAttribute('visibility', 'hidden')); tip.classList.add('hidden');
+    });
+  }
+
+  function seg(id, key, onChange) {
+    $(id).addEventListener('click', (ev) => {
+      const b = ev.target.closest('button'); if (!b) return;
+      for (const x of $(id).querySelectorAll('button')) x.classList.toggle('on', x === b);
+      state[key] = b.dataset.v; onChange();
+    });
+  }
+  seg('metricSeg', 'metric', renderChart);
+  seg('rangeSeg', 'range', () => { state.history = null; renderChart(); loadHistory(); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderChart, 150); });
+
+  boot();
+})();
+</script>
+</body>
+</html>

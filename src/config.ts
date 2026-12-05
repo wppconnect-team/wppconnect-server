@@ -131,6 +131,12 @@ export default {
     enable: false,
     cacheDuration: 5000,
     exposeSessionMetrics: true,
+    // Admin portal (/admin) language: 'en' or 'pt_br'.
+    webInterfaceLanguage: 'en',
+    // Admin portal (/admin) history used by the charts, stored in SQLite.
+    historyFile: './log/resource-history.db',
+    historyInterval: 30000,
+    historyRetentionDays: 7,
   },
   db: {
     mongodbDatabase: env.MONGODB_DATABASE || 'tokens',
