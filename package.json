@@ -179,7 +179,7 @@
     "baseline-browser-mapping": "2.11.42",
     "engine.io": "6.6.13",
     "http-cache-semantics": "4.3.0",
-    "ip-address": "10.7.6",
+    "ip-address": "10.7.7",
     "puppeteer": "25.13.0",
     "deepmerge": "file:vendor/deepmerge-4.3.2+wppconnect.1.tgz",
     "glob@npm:^10.0.0": "14.0.7",
