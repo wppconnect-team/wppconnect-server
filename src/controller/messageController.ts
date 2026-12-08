@@ -863,6 +863,7 @@ export async function replyMessage(req: Request, res: Response) {
             properties: {
               "phone": { type: "string" },
               "isGroup": { type: "boolean" },
+              "isLid": { type: "boolean" },
               "message": { type: "string" },
               "messageId": { type: "string" }
             }
@@ -872,6 +873,7 @@ export async function replyMessage(req: Request, res: Response) {
               value: {
                 "phone": "5521999999999",
                 "isGroup": false,
+                "isLid": false,
                 "message": "Reply to message",
                 "messageId": "<id_message>"
               }

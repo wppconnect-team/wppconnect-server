@@ -38,7 +38,12 @@ export default async function statusConnection(
       );
       let index = 0;
       for (const contact of localArr) {
-        if (req.body.isGroup || req.body.isNewsletter) {
+        // A LID is a chat identifier, not a phone number: checkNumberStatus
+        // resolves numbers and reports "does not exist" for a valid LID, which
+        // made send-reply and the other message routes reject @lid recipients.
+        const isLidContact =
+          typeof contact === 'string' && contact.endsWith('@lid');
+        if (req.body.isGroup || req.body.isNewsletter || isLidContact) {
           localArr[index] = contact;
         } else if (resolved.has(contact)) {
           // Reuse the canonical id for another occurrence in this request.
