@@ -57,7 +57,8 @@
         "tags": [
           "Auth"
         ],
-        "description": "",
+        "summary": "Generate a session token",
+        "description": "Use the configured server secret to generate a bearer token for one named session. Send the token field as the bearer credential on requests for that session.",
         "parameters": [
           {
             "name": "session",
@@ -66,7 +67,8 @@
             "schema": {
               "type": "string",
               "example": "NERDWHATS_AMERICA"
-            }
+            },
+            "description": "Name of the session the token will authenticate."
           },
           {
             "name": "secretkey",
@@ -75,7 +77,8 @@
             "schema": {
               "type": "string",
               "example": "THISISMYSECURETOKEN"
-            }
+            },
+            "description": "Configured server secret for administrative operations."
           }
         ],
         "responses": {
@@ -116,13 +119,15 @@
         "tags": [
           "Auth"
         ],
-        "description": "",
+        "summary": "List saved sessions",
+        "description": "List session names from the configured token store. A saved session can be offline. Send the server secret in the x-secret-key header.",
         "operationId": "showAllSessions",
         "parameters": [
           {
             "name": "x-secret-key",
             "in": "header",
             "required": true,
+            "description": "Configured server secret for administrative operations.",
             "schema": {
               "type": "string"
             }
@@ -144,7 +149,8 @@
         "tags": [
           "Auth"
         ],
-        "description": "",
+        "summary": "Start saved sessions",
+        "description": "Start the sessions listed by the configured token store. The response confirms that startup was requested. Check each session separately to confirm it connected.",
         "operationId": "startAllSessions",
         "parameters": [
           {
@@ -154,22 +160,8 @@
             "schema": {
               "type": "string",
               "example": "THISISMYSECURECODE"
-            }
-          },
-          {
-            "name": "session",
-            "schema": {
-              "type": "string",
-              "example": "NERDWHATS_AMERICA"
             },
-            "in": "query"
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
+            "description": "Configured server secret for administrative operations."
           }
         ],
         "responses": {
@@ -180,11 +172,7 @@
             "description": "Bad Request"
           }
         },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
+        "security": []
       }
     },
     "/api/{session}/check-connection-session": {
@@ -192,7 +180,8 @@
         "tags": [
           "Auth"
         ],
-        "description": "",
+        "summary": "Check session connectivity",
+        "description": "Check whether the named session is connected to WhatsApp. A disconnected session returns a false status.",
         "operationId": "CheckConnectionState",
         "parameters": [
           {
@@ -202,7 +191,8 @@
             "schema": {
               "type": "string",
               "example": "NERDWHATS_AMERICA"
-            }
+            },
+            "description": "Name of the session to check."
           }
         ],
         "responses": {
@@ -307,7 +297,8 @@
         "tags": [
           "Auth"
         ],
-        "description": "",
+        "summary": "Get the session pairing QR code",
+        "description": "Return the current pairing QR code as a PNG image. When a QR code is unavailable, return a JSON message with the session state.",
         "operationId": "getQrCode",
         "parameters": [
           {
@@ -317,7 +308,8 @@
             "schema": {
               "type": "string",
               "example": "NERDWHATS_AMERICA"
-            }
+            },
+            "description": "Name of the session to pair."
           }
         ],
         "responses": {
@@ -340,7 +332,8 @@
         "tags": [
           "Auth"
         ],
-        "description": "",
+        "summary": "Start a session",
+        "description": "Start or resume the named WhatsApp session. The request can return the current session state or wait for pairing data from a new session.",
         "operationId": "startSession",
         "parameters": [
           {
@@ -350,7 +343,8 @@
             "schema": {
               "type": "string",
               "example": "NERDWHATS_AMERICA"
-            }
+            },
+            "description": "Name of the session to start or resume."
           }
         ],
         "responses": {
@@ -371,22 +365,41 @@
                 "type": "object",
                 "properties": {
                   "webhook": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Webhook URL for this session. Use the configured default or an allowed URL. Omit the field or send an empty string to use the server default."
                   },
                   "waitQrCode": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Wait for pairing data when starting a new session. By default, the response returns the current session state."
+                  },
+                  "phone": {
+                    "type": "string",
+                    "description": "Phone number with country code to request a pairing code instead of scanning a QR code."
+                  },
+                  "deviceName": {
+                    "type": "string",
+                    "description": "Linked device name for QR pairing. Uses the server setting when omitted."
+                  },
+                  "poweredBy": {
+                    "type": "string",
+                    "description": "Provider name for QR pairing. Uses the server setting when omitted."
                   },
                   "proxy": {
                     "type": "object",
+                    "description": "Proxy settings for this session, subject to the server configuration.",
                     "properties": {
                       "url": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "Proxy URL, including the scheme and port."
                       },
                       "username": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "Username for a proxy that requires authentication."
                       },
                       "password": {
-                        "type": "string"
+                        "type": "string",
+                        "description": "Password for a proxy that requires authentication."
                       }
                     }
                   }
@@ -411,7 +424,8 @@
         "tags": [
           "Auth"
         ],
-        "description": "This route logout and delete session data",
+        "summary": "Log out of a session",
+        "description": "Log out of WhatsApp and remove the local browser profile and token file if they exist. Pair the session again after logout.",
         "operationId": "logoutSession",
         "parameters": [
           {
@@ -421,7 +435,8 @@
             "schema": {
               "type": "string",
               "example": "NERDWHATS_AMERICA"
-            }
+            },
+            "description": "Name of the session to log out. Use letters, digits, underscores or hyphens."
           }
         ],
         "responses": {
@@ -486,7 +501,8 @@
         "tags": [
           "Auth"
         ],
-        "description": "",
+        "summary": "Close a session",
+        "description": "Stop the running session and close its client. The saved login remains available when the session is restarted.",
         "operationId": "closeSession",
         "parameters": [
           {
@@ -496,7 +512,8 @@
             "schema": {
               "type": "string",
               "example": "NERDWHATS_AMERICA"
-            }
+            },
+            "description": "Name of the session to close."
           }
         ],
         "responses": {
@@ -1382,7 +1399,8 @@
         "tags": [
           "Auth"
         ],
-        "description": "",
+        "summary": "Close a session",
+        "description": "Stop the running session and close its client. The saved login remains available when the session is restarted.",
         "operationId": "closeSession",
         "parameters": [
           {
@@ -1392,7 +1410,8 @@
             "schema": {
               "type": "string",
               "example": "NERDWHATS_AMERICA"
-            }
+            },
+            "description": "Name of the session to close."
           }
         ],
         "responses": {

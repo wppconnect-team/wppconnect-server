@@ -24,10 +24,14 @@ export async function encryptSession(
 ): Promise<any> {
   /**
    * #swagger.tags = ['Auth']
+   * #swagger.summary = 'Generate a session token'
+   * #swagger.description = 'Use the configured server secret to generate a bearer token for one named session. Send the token field as the bearer credential on requests for that session.'
    * #swagger.parameters['secretkey'] = {
+       description: 'Configured server secret for administrative operations.',
        schema: 'THISISMYSECURETOKEN',
      }
      #swagger.parameters["session"] = {
+      description: 'Name of the session the token will authenticate.',
       schema: 'NERDWHATS_AMERICA'
      }
      #swagger.autoHeaders = false
