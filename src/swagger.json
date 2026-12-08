@@ -1072,6 +1072,9 @@
                   "isGroup": {
                     "type": "boolean"
                   },
+                  "isLid": {
+                    "type": "boolean"
+                  },
                   "message": {
                     "type": "string"
                   },
@@ -1085,6 +1088,7 @@
                   "value": {
                     "phone": "5521999999999",
                     "isGroup": false,
+                    "isLid": false,
                     "message": "Reply to message",
                     "messageId": "<id_message>"
                   }
