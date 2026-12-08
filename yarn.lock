@@ -11493,7 +11493,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch-engine@npm:minimatch@11.0.10, minimatch@npm:11.0.10":
+"minimatch-engine@npm:minimatch@11.0.10":
   version: 11.0.10
   resolution: "minimatch@npm:11.0.10"
   dependencies:
@@ -11509,6 +11509,16 @@ __metadata:
   dependencies:
     minimatch-engine: "npm:minimatch@11.0.10"
   checksum: 10c0/4823ae02345f6ad2b4dd3f7cd5e8cc22ba10482daf94aec925eb8db0d311d7e448593363c02d16af305227553c5624ca3f403fd19c2cf619adad98f52ff6439d
+  languageName: node
+  linkType: hard
+
+"minimatch@npm:11.0.12":
+  version: 11.0.12
+  resolution: "minimatch@npm:11.0.12"
+  dependencies:
+    "@isaacs/nonrecursive-glob-match": "npm:^1.1.0"
+    brace-expansion: "npm:^5.0.12"
+  checksum: 10c0/b223b4a53e35af58dff361c277abcdda8ad78333c30fb15944337322d8eb383075b90047bdbac42932212a79eec4fc4d214b2f639012e50741c8a5ae4b7a1a39
   languageName: node
   linkType: hard
 
