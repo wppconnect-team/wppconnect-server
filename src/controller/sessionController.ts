@@ -108,15 +108,15 @@ export async function startAllSessions(
 ): Promise<any> {
   /**
    * #swagger.tags = ["Auth"]
+     #swagger.summary = 'Start saved sessions'
+     #swagger.description = 'Start the sessions listed by the configured token store. The response confirms that startup was requested. Check each session separately to confirm it connected.'
      #swagger.autoBody=false
      #swagger.operationId = 'startAllSessions'
-     #swagger.security = [{
-            "bearerAuth": []
-     }]
-     #swagger.parameters["session"] = {
-      schema: 'NERDWHATS_AMERICA'
-     }
+     #swagger.autoQuery=false
+     #swagger.autoHeaders=false
+     #swagger.security = []
      #swagger.parameters["secretkey"] = {
+      description: 'Configured server secret for administrative operations.',
       schema: 'THISISMYSECURECODE'
      }
    */
@@ -158,13 +158,16 @@ export async function showAllSessions(
 ): Promise<any> {
   /**
    * #swagger.tags = ["Auth"]
+     #swagger.summary = 'List saved sessions'
+     #swagger.description = 'List session names from the configured token store. A saved session can be offline. Send the server secret in the x-secret-key header.'
      #swagger.autoBody=false
      #swagger.operationId = 'showAllSessions'
      #swagger.autoQuery=false
      #swagger.autoHeaders=false
      #swagger.security = []
      #swagger.parameters["x-secret-key"] = {
-      in: 'header', required: true, type: 'string'
+      in: 'header', required: true, type: 'string',
+      description: 'Configured server secret for administrative operations.'
      }
    */
   if (!hasAdminSecret(req, req.serverOptions.secretKey)) {
@@ -180,12 +183,15 @@ export async function showAllSessions(
 export async function startSession(req: Request, res: Response): Promise<any> {
   /**
    * #swagger.tags = ["Auth"]
+     #swagger.summary = 'Start a session'
+     #swagger.description = 'Start or resume the named WhatsApp session. The request can return the current session state or wait for pairing data from a new session.'
      #swagger.autoBody=false
      #swagger.operationId = 'startSession'
      #swagger.security = [{
             "bearerAuth": []
      }]
      #swagger.parameters["session"] = {
+      description: 'Name of the session to start or resume.',
       schema: 'NERDWHATS_AMERICA'
      }
      #swagger.requestBody = {
@@ -195,14 +201,34 @@ export async function startSession(req: Request, res: Response): Promise<any> {
           schema: {
             type: "object",
             properties: {
-              webhook: { type: "string" },
-              waitQrCode: { type: "boolean" },
+              webhook: {
+                type: "string",
+                description: "Webhook URL for this session. Use the configured default or an allowed URL. Omit the field or send an empty string to use the server default."
+              },
+              waitQrCode: {
+                type: "boolean",
+                default: false,
+                description: "Wait for pairing data when starting a new session. By default, the response returns the current session state."
+              },
+              phone: {
+                type: "string",
+                description: "Phone number with country code to request a pairing code instead of scanning a QR code."
+              },
+              deviceName: {
+                type: "string",
+                description: "Linked device name for QR pairing. Uses the server setting when omitted."
+              },
+              poweredBy: {
+                type: "string",
+                description: "Provider name for QR pairing. Uses the server setting when omitted."
+              },
               proxy: {
                 type: "object",
+                description: "Proxy settings for this session, subject to the server configuration.",
                 properties: {
-                  url: { type: "string" },
-                  username: { type: "string" },
-                  password: { type: "string" },
+                  url: { type: "string", description: "Proxy URL, including the scheme and port." },
+                  username: { type: "string", description: "Username for a proxy that requires authentication." },
+                  password: { type: "string", description: "Password for a proxy that requires authentication." },
                 }
               }
             }
@@ -231,12 +257,15 @@ export async function startSession(req: Request, res: Response): Promise<any> {
 export async function closeSession(req: Request, res: Response): Promise<any> {
   /**
    * #swagger.tags = ["Auth"]
+     #swagger.summary = 'Close a session'
+     #swagger.description = 'Stop the running session and close its client. The saved login remains available when the session is restarted.'
      #swagger.operationId = 'closeSession'
      #swagger.autoBody=true
      #swagger.security = [{
             "bearerAuth": []
      }]
      #swagger.parameters["session"] = {
+      description: 'Name of the session to close.',
       schema: 'NERDWHATS_AMERICA'
      }
    */
@@ -273,13 +302,15 @@ export async function closeSession(req: Request, res: Response): Promise<any> {
 export async function logOutSession(req: Request, res: Response): Promise<any> {
   /**
    * #swagger.tags = ["Auth"]
+     #swagger.summary = 'Log out of a session'
+     #swagger.description = 'Log out of WhatsApp and remove the local browser profile and token file if they exist. Pair the session again after logout.'
      #swagger.operationId = 'logoutSession'
-   * #swagger.description = 'This route logout and delete session data'
      #swagger.autoBody=false
      #swagger.security = [{
             "bearerAuth": []
      }]
      #swagger.parameters["session"] = {
+      description: 'Name of the session to log out. Use letters, digits, underscores or hyphens.',
       schema: 'NERDWHATS_AMERICA'
      }
    */
@@ -345,12 +376,15 @@ export async function checkConnectionSession(
 ): Promise<any> {
   /**
    * #swagger.tags = ["Auth"]
+     #swagger.summary = 'Check session connectivity'
+     #swagger.description = 'Check whether the named session is connected to WhatsApp. A disconnected session returns a false status.'
      #swagger.operationId = 'CheckConnectionState'
      #swagger.autoBody=false
      #swagger.security = [{
             "bearerAuth": []
      }]
      #swagger.parameters["session"] = {
+      description: 'Name of the session to check.',
       schema: 'NERDWHATS_AMERICA'
      }
    */
@@ -484,13 +518,15 @@ export async function getMediaByMessage(req: Request, res: Response) {
 export async function getSessionState(req: Request, res: Response) {
   /**
      #swagger.tags = ["Auth"]
-     #swagger.operationId = 'getSessionState'
      #swagger.summary = 'Retrieve status of a session'
+     #swagger.description = 'Return the current session state and pairing QR data when available. A session without an active client normally reports CLOSED.'
+     #swagger.operationId = 'getSessionState'
      #swagger.autoBody = false
      #swagger.security = [{
             "bearerAuth": []
      }]
      #swagger.parameters["session"] = {
+      description: 'Name of the session whose state to retrieve.',
       schema: 'NERDWHATS_AMERICA'
      }
    */
@@ -524,12 +560,15 @@ export async function getSessionState(req: Request, res: Response) {
 export async function getQrCode(req: Request, res: Response) {
   /**
    * #swagger.tags = ["Auth"]
+     #swagger.summary = 'Get the session pairing QR code'
+     #swagger.description = 'Return the current pairing QR code as a PNG image. When a QR code is unavailable, return a JSON message with the session state.'
      #swagger.autoBody=false
      #swagger.operationId = 'getQrCode'
      #swagger.security = [{
             "bearerAuth": []
      }]
      #swagger.parameters["session"] = {
+      description: 'Name of the session to pair.',
       schema: 'NERDWHATS_AMERICA'
      }
    */
