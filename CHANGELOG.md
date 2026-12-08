@@ -1,3 +1,10 @@
+## [2.10.107](https://github.com/wppconnect-team/wppconnect-server/compare/v2.10.106...v2.10.107) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** align the remaining minimatch engines ([329aeba](https://github.com/wppconnect-team/wppconnect-server/commit/329aeba2a01d01621f41bc94acf81a3c9672ed5d))
+
 ## [2.10.106](https://github.com/wppconnect-team/wppconnect-server/compare/v2.10.105...v2.10.106) (2026-12-04)
 
 ## [2.10.105](https://github.com/wppconnect-team/wppconnect-server/compare/v2.10.104...v2.10.105) (2026-12-03)
