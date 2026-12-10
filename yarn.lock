@@ -11512,7 +11512,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:11.0.12, minimatch@npm:^11.0.8":
+"minimatch@npm:11.0.12":
   version: 11.0.12
   resolution: "minimatch@npm:11.0.12"
   dependencies:
