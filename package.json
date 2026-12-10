@@ -182,15 +182,16 @@
     "ip-address": "10.7.7",
     "puppeteer": "25.13.0",
     "deepmerge": "file:vendor/deepmerge-4.3.2+wppconnect.1.tgz",
-    "glob@npm:^10.0.0": "14.0.7",
-    "glob@npm:^10.4.1": "14.0.7",
-    "glob@npm:^13.0.0": "14.0.7",
-    "glob@npm:^13.0.3": "14.0.7",
-    "glob@npm:^13.0.6": "14.0.7",
+    "glob@npm:^10.0.0": "14.0.9",
+    "glob@npm:^10.4.1": "14.0.9",
+    "glob@npm:^13.0.0": "14.0.9",
+    "glob@npm:^13.0.3": "14.0.9",
+    "glob@npm:^13.0.6": "14.0.9",
     "minimatch@npm:^11.0.0": "11.0.12",
     "minimatch@npm:^11.0.1": "11.0.12",
     "minimatch@npm:^11.0.5": "11.0.12",
-    "glob@npm:^14.0.3": "14.0.7"
+    "minimatch@npm:^11.0.8": "11.0.12",
+    "glob@npm:^14.0.3": "14.0.9"
   },
   "peerDependencies": {
     "crypto-js": "^4.2.0",
