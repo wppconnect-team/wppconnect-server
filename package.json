@@ -48,7 +48,7 @@
   "packageManager": "yarn@4.14.1",
   "dependencies": {
     "@aws-sdk/client-s3": "3.1164.0",
-    "@babel/runtime": "^7.29.17",
+    "@babel/runtime": "^7.29.19",
     "@wppconnect-team/wppconnect": "^2.4.8",
     "archiver": "^7.0.1",
     "axios": "1.21.1",
@@ -76,11 +76,11 @@
   },
   "devDependencies": {
     "@babel/cli": "^7.29.17",
-    "@babel/core": "^7.29.17",
+    "@babel/core": "^7.29.19",
     "@babel/eslint-parser": "^7.29.17",
     "@babel/eslint-plugin": "^7.29.17",
     "@babel/node": "^7.29.17",
-    "@babel/plugin-transform-runtime": "^7.29.17",
+    "@babel/plugin-transform-runtime": "^7.29.18",
     "@babel/preset-env": "^7.29.17",
     "@babel/preset-typescript": "^7.29.17",
     "@commitlint/cli": "^20.5.3",
@@ -131,7 +131,7 @@
     "webpack-cli": "^6.0.1"
   },
   "resolutions": {
-    "@babel/plugin-transform-modules-systemjs": "7.29.17",
+    "@babel/plugin-transform-modules-systemjs": "7.29.18",
     "@conventional-changelog/git-client": "2.7.0",
     "@isaacs/brace-expansion": "5.0.1",
     "@ungap/structured-clone": "1.4.0",
