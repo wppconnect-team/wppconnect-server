@@ -28,7 +28,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import fs from 'fs';
 import path from 'path';
 
-import { AllSessionsUsageResult } from './SessionResourceMonitor';
+import type { AllSessionsUsageResult } from './SessionResourceMonitor';
 
 export interface HistoryPoint {
   ts: number;
