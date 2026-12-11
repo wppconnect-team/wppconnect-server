@@ -109,6 +109,8 @@ test('the package entrypoint only references reviewed modules', () => {
     [
       '../package.json',
       './config',
+      './controller/adminPortalController',
+      './controller/resourceController',
       './manager/routes',
       './manager/socket',
       './manager/static',
@@ -122,6 +124,7 @@ test('the package entrypoint only references reviewed modules', () => {
       './util/callUtil',
       './util/functions',
       './util/logger',
+      './util/resourceHistory',
       './util/sessionUtil',
       '@fastify/express',
       '@wppconnect-team/wppconnect',

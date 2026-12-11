@@ -14,11 +14,19 @@
  * limitations under the License.
  */
 import { FastifyInstance } from 'fastify';
+import fs from 'fs';
 import { createServer } from 'http';
 import { AddressInfo } from 'net';
+import os from 'os';
+import path from 'path';
 import { io as connect, Socket } from 'socket.io-client';
 
+import { getResourceMonitorForOptions } from '../../controller/resourceController';
 import { initServer } from '../../index';
+import {
+  getResourceHistory,
+  ResourceHistory,
+} from '../../util/resourceHistory';
 
 // Keep the real HTTP factory and transports; isolate unrelated provider startup,
 // application routes, authentication and filesystem effects from shutdown.
@@ -63,6 +71,9 @@ jest.mock('../../util/logger', () => ({
   createLogger: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn() }),
 }));
 jest.mock('../../util/sessionUtil', () => ({ clientsArray: {} }));
+jest.mock('../../controller/resourceController', () => ({
+  getResourceMonitorForOptions: jest.fn(),
+}));
 
 describe('Embedding HTTP and Socket.IO shutdown', () => {
   const clients: Socket[] = [];
@@ -159,5 +170,74 @@ describe('Embedding HTTP and Socket.IO shutdown', () => {
     );
     await within(Promise.all([app.close(), app.close(), ...disconnected]));
     expect(sockets.every((socket) => !socket.connected)).toBe(true);
+  });
+
+  it('closes history on shutdown and restarts with the next server settings', async () => {
+    await app.close();
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wpp-history-'));
+    const firstFile = path.join(directory, 'first.db');
+    const secondFile = path.join(directory, 'second.db');
+    const usage = (cpu: number) => ({
+      sessions: [
+        {
+          sessionName: 'history-session',
+          chromium: {
+            cpu: { raw: cpu },
+            memory: { bytes: cpu * 100 },
+            processCount: 1,
+          },
+        },
+      ],
+      summary: {},
+    });
+    const firstCollect = jest.fn().mockResolvedValue(usage(11));
+    const secondCollect = jest.fn().mockResolvedValue(usage(29));
+    jest
+      .mocked(getResourceMonitorForOptions)
+      .mockReturnValueOnce({ getAllSessionsUsage: firstCollect } as any)
+      .mockReturnValueOnce({ getAllSessionsUsage: secondCollect } as any);
+
+    try {
+      ({ app } = await initServer({
+        port: 0,
+        startAllSession: false,
+        resourceMonitor: {
+          enable: true,
+          historyFile: firstFile,
+          historyInterval: 60_000,
+          historyRetentionDays: 1,
+        },
+      } as any));
+      const firstHistory = getResourceHistory();
+      expect(firstHistory).not.toBeNull();
+      await within(app.close());
+      expect(getResourceHistory()).toBeNull();
+
+      const firstReader = new ResourceHistory(firstFile);
+      expect(firstReader.query(3600).total[0].cpu).toBe(11);
+      firstReader.close();
+
+      ({ app } = await initServer({
+        port: 0,
+        startAllSession: false,
+        resourceMonitor: {
+          enable: true,
+          historyFile: secondFile,
+          historyInterval: 120_000,
+          historyRetentionDays: 3,
+        },
+      } as any));
+      expect(getResourceHistory()).not.toBe(firstHistory);
+      await within(app.close());
+      expect(getResourceHistory()).toBeNull();
+
+      const secondReader = new ResourceHistory(secondFile);
+      expect(secondReader.query(3600).total[0].cpu).toBe(29);
+      secondReader.close();
+      expect(firstCollect).toHaveBeenCalledTimes(1);
+      expect(secondCollect).toHaveBeenCalledTimes(1);
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
   });
 });
