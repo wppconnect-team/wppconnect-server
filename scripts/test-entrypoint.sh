@@ -17,11 +17,12 @@ mkdir -p "$test_dir/bin"
 # Singleton* symlinks inside a session profile and stays alive.
 cat > "$test_dir/bin/live-node" <<'EOS'
 #!/bin/sh
-echo $$ > "$TEST_DIR/server.pid"
 mkdir -p "$CUSTOM_USER_DATA_DIR/session1"
 for n in SingletonLock SingletonSocket SingletonCookie; do
   ln -sf "fakehost-$$" "$CUSTOM_USER_DATA_DIR/session1/$n"
 done
+echo $$ > "$TEST_DIR/server.pid.tmp"
+mv "$TEST_DIR/server.pid.tmp" "$TEST_DIR/server.pid"
 exec sleep 60
 EOS
 # Fake "node" for a server that has already exited.
@@ -37,9 +38,10 @@ run_entrypoint() {
 # 1. Live owner, data dir ABSENT at first start (startup-ordering regression).
 #    A second entrypoint must refuse to start and keep the live symlinks.
 run_entrypoint live-node &
+entrypoint_pid=$!
 i=0
-while [ ! -L "$data/session1/SingletonLock" ] && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
-[ -L "$data/session1/SingletonLock" ] || fail "first server never created its symlinks"
+while [ ! -f "$test_dir/server.pid" ] && [ "$i" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+[ -f "$test_dir/server.pid" ] || fail "first server never finished creating its symlinks"
 server_pid=$(cat "$test_dir/server.pid")
 if run_entrypoint dead-node 2>/dev/null; then
   fail "second entrypoint started while the first one is alive"
@@ -50,7 +52,9 @@ done
 
 # 2. Owner gone and directory previously managed: stale symlinks are removed,
 #    unrelated files are left alone.
-kill "$server_pid"; server_pid=""; sleep 0.5
+kill "$server_pid"
+wait "$entrypoint_pid" || true
+server_pid=""
 touch "$data/session1/SingletonUnrelated"
 run_entrypoint dead-node
 for n in SingletonLock SingletonSocket SingletonCookie; do

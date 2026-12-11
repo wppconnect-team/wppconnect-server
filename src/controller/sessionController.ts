@@ -61,11 +61,7 @@ async function downloadFileFunction(
         result = `${filename}.${mime.extension(message.mimetype)}`;
       }
 
-      await fs.writeFile(result, buffer, (err) => {
-        if (err) {
-          logger.error(err);
-        }
-      });
+      await fs.promises.writeFile(result, buffer);
 
       return result;
     } else {
@@ -87,11 +83,7 @@ async function downloadFileFunction(
           result = `${filename}.${mime.extension(message.mimetype)}`;
         }
 
-        await fs.writeFile(result, buffer, (err) => {
-          if (err) {
-            logger.error(err);
-          }
-        });
+        await fs.promises.writeFile(result, buffer);
 
         return result;
       } else {
@@ -411,9 +403,12 @@ export async function checkConnectionSession(
      }
    */
   try {
-    await getClient(req).isConnected();
+    const connected = await getClient(req).isConnected();
 
-    res.status(200).json({ status: true, message: 'Connected' });
+    res.status(200).json({
+      status: connected,
+      message: connected ? 'Connected' : 'Disconnected',
+    });
   } catch (error) {
     res.status(200).json({ status: false, message: 'Disconnected' });
   }
