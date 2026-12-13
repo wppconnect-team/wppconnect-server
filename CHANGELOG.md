@@ -1,3 +1,12 @@
+## [2.10.109](https://github.com/wppconnect-team/wppconnect-server/compare/v2.10.108...v2.10.109) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** update modern minimatch consumers to 11.0.12 ([3c9a160](https://github.com/wppconnect-team/wppconnect-server/commit/3c9a160b30f6806c94cd55576723f79da18f204f))
+* **deps:** update server glob resolutions to 14.0.9 ([e7dd382](https://github.com/wppconnect-team/wppconnect-server/commit/e7dd382c1aea977ae684819a955d2dba7a4ebb4a))
+* **middleware:** skip phone lookup for LID recipients ([ab7bcb3](https://github.com/wppconnect-team/wppconnect-server/commit/ab7bcb3cc9adc2c1411095007c4c7d4b9a1c7375))
+
 ## [2.10.108](https://github.com/wppconnect-team/wppconnect-server/compare/v2.10.107...v2.10.108) (2026-12-08)
 
 ## [2.10.107](https://github.com/wppconnect-team/wppconnect-server/compare/v2.10.106...v2.10.107) (2026-12-08)
