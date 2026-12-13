@@ -371,26 +371,26 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/core@npm:^7.29.17":
-  version: 7.29.17
-  resolution: "@babel/core@npm:7.29.17"
+"@babel/core@npm:^7.29.19":
+  version: 7.29.19
+  resolution: "@babel/core@npm:7.29.19"
   dependencies:
     "@babel/code-frame": "npm:^7.29.17"
-    "@babel/generator": "npm:^7.29.17"
+    "@babel/generator": "npm:^7.29.19"
     "@babel/helper-compilation-targets": "npm:^7.29.17"
     "@babel/helper-module-transforms": "npm:^7.29.17"
-    "@babel/helpers": "npm:^7.29.17"
-    "@babel/parser": "npm:^7.29.17"
+    "@babel/helpers": "npm:^7.29.19"
+    "@babel/parser": "npm:^7.29.19"
     "@babel/template": "npm:^7.29.17"
-    "@babel/traverse": "npm:^7.29.17"
-    "@babel/types": "npm:^7.29.17"
+    "@babel/traverse": "npm:^7.29.18"
+    "@babel/types": "npm:^7.29.18"
     "@jridgewell/remapping": "npm:^2.3.5"
     convert-source-map: "npm:^2.0.0"
     debug: "npm:^4.1.0"
     gensync: "npm:^1.0.0-beta.2"
     json5: "npm:^2.2.3"
     semver: "npm:^6.3.1"
-  checksum: 10c0/f71202270bf47b39331180620e1931a72e381fef2a7562df47643a4627cd1d0a15ae2f568d5d6ecc26296773a40102a2ef0550ee4176b49a9846fcfbed6b9b4c
+  checksum: 10c0/dbbbbc3e11ece0f0cbd0d9b16c70479f40c018d5f43146bd11f5ae6caa2aa336baf8cc96043bcc417b38ba9c20f359bb608ffffa206712e8633c3dcfb4a91dd3
   languageName: node
   linkType: hard
 
@@ -443,6 +443,19 @@ __metadata:
     "@jridgewell/trace-mapping": "npm:^0.3.28"
     jsesc: "npm:^3.0.2"
   checksum: 10c0/70dd1e3cf971b8cf1f7873e971bcdbd38f70b8e6410d19be0c262c1b893ccf3f3220e57e585804ca5dc6fc689d8e3c9fff3eb7fd611b6dbda9f0d869995deb09
+  languageName: node
+  linkType: hard
+
+"@babel/generator@npm:^7.29.19":
+  version: 7.29.19
+  resolution: "@babel/generator@npm:7.29.19"
+  dependencies:
+    "@babel/parser": "npm:^7.29.19"
+    "@babel/types": "npm:^7.29.18"
+    "@jridgewell/gen-mapping": "npm:^0.3.12"
+    "@jridgewell/trace-mapping": "npm:^0.3.28"
+    jsesc: "npm:^3.0.2"
+  checksum: 10c0/bdde0d1a6530bda4240b1152cc0c33ae46b6df8b5eec36aff2a51da63f3715eb9a8c09916366d22595825361c4e3d0b0d2e454da537561411603a5e8ae233f9f
   languageName: node
   linkType: hard
 
@@ -800,13 +813,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/helpers@npm:^7.29.17":
-  version: 7.29.17
-  resolution: "@babel/helpers@npm:7.29.17"
+"@babel/helpers@npm:^7.29.19":
+  version: 7.29.19
+  resolution: "@babel/helpers@npm:7.29.19"
   dependencies:
     "@babel/template": "npm:^7.29.17"
-    "@babel/types": "npm:^7.29.17"
-  checksum: 10c0/f055118311dbad744ab505dd300c6f449295320e6ef62c72c11d8e7041b57784dfa7f9753ae2b079ab7cc18be4f84b51cc0e5dc99c379c754cc01f772721477b
+    "@babel/types": "npm:^7.29.18"
+  checksum: 10c0/ae6139255ec95097c0b5601ae6232cace326d658c2e017cb28167a8e3cf2995e0e608b56b0300c0a23ca5ad2e4eba14d82ca2255a9651c5c6e7c0da4e251ca43
   languageName: node
   linkType: hard
 
@@ -857,6 +870,17 @@ __metadata:
   bin:
     parser: bin/babel-parser.js
   checksum: 10c0/81c4c1bba9ce9a994ba50eae18bd33b5330e2bd6b65af7614751d68840121341f1d647d242ac0979ca31105a0fdd7fc1983314712cfcb57ca6b9a8482d1c1250
+  languageName: node
+  linkType: hard
+
+"@babel/parser@npm:^7.29.18, @babel/parser@npm:^7.29.19":
+  version: 7.29.19
+  resolution: "@babel/parser@npm:7.29.19"
+  dependencies:
+    "@babel/types": "npm:^7.29.18"
+  bin:
+    parser: bin/babel-parser.js
+  checksum: 10c0/2fe8e1027fa3b16afa9eb5d505b7968b91af150c6cb820ecf2dac4f8d68ea8574b815e0df172ef90b416667f3aed8ad8338cbe045d1db0422bcd58ae27b7713c
   languageName: node
   linkType: hard
 
@@ -1490,17 +1514,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/plugin-transform-modules-systemjs@npm:7.29.17":
-  version: 7.29.17
-  resolution: "@babel/plugin-transform-modules-systemjs@npm:7.29.17"
+"@babel/plugin-transform-modules-systemjs@npm:7.29.18":
+  version: 7.29.18
+  resolution: "@babel/plugin-transform-modules-systemjs@npm:7.29.18"
   dependencies:
     "@babel/helper-module-transforms": "npm:^7.29.17"
     "@babel/helper-plugin-utils": "npm:^7.29.17"
     "@babel/helper-validator-identifier": "npm:^7.29.17"
-    "@babel/traverse": "npm:^7.29.17"
+    "@babel/traverse": "npm:^7.29.18"
   peerDependencies:
     "@babel/core": ^7.0.0-0
-  checksum: 10c0/da36068c61e1079d216373948e44ce1458bc418bf37d29d1665a430eec9382c5b6694a42ff4832459f9d0bc6ab15a5e8e3dfe2d6965c17f9ef5fa7f02c39d91a
+  checksum: 10c0/bdad4c151ba7d5010153fd221b117ad9c53088d271f07b9b7cce1e369fccb3fa9c12349ccc17669c532a257e478cc9d27679884a051b8cd562e3c16737109524
   languageName: node
   linkType: hard
 
@@ -1693,9 +1717,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/plugin-transform-runtime@npm:^7.29.17":
-  version: 7.29.17
-  resolution: "@babel/plugin-transform-runtime@npm:7.29.17"
+"@babel/plugin-transform-runtime@npm:^7.29.18":
+  version: 7.29.18
+  resolution: "@babel/plugin-transform-runtime@npm:7.29.18"
   dependencies:
     "@babel/helper-module-imports": "npm:^7.29.17"
     "@babel/helper-plugin-utils": "npm:^7.29.17"
@@ -1705,7 +1729,7 @@ __metadata:
     semver: "npm:^6.3.1"
   peerDependencies:
     "@babel/core": ^7.0.0-0
-  checksum: 10c0/df4bad136172cc3e8cf047219d9de124e5a9b40bd4a686f77ea626e2f76657f088d5c0ab81ae3c55f0305dfcb9538ee7a4654734393ff642ac37fae73b206ae2
+  checksum: 10c0/b9db8b41a019d161d4125a265ba1124260385f21e3df5dcf0213202bd0cfe1b8ff9a34edf68e2dd34339fd402f4be2f92bb712f57b38dba13f8b5720a860a16b
   languageName: node
   linkType: hard
 
@@ -1951,10 +1975,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/runtime@npm:^7.29.17":
-  version: 7.29.17
-  resolution: "@babel/runtime@npm:7.29.17"
-  checksum: 10c0/c56bdfd05d0316cc801f289dcae66d610e27993c5fc79f37e94d2a99c3b43312473fdc7e9f595b6e1201eb5d7398c8c614bd3bb7ff8c696ab0b5c7ecbeebcab2
+"@babel/runtime@npm:^7.29.19":
+  version: 7.29.19
+  resolution: "@babel/runtime@npm:7.29.19"
+  checksum: 10c0/c14c0706ebb0fc3047cd82ae1a1c3084d4e9a19af5df7fb7fd3d94db3382feb6f466dc13de4bfea5aa39603faabefd694ef55cb1478078ad319612ccf89fb527
   languageName: node
   linkType: hard
 
@@ -1995,6 +2019,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@babel/traverse@npm:^7.29.18":
+  version: 7.29.18
+  resolution: "@babel/traverse@npm:7.29.18"
+  dependencies:
+    "@babel/code-frame": "npm:^7.29.17"
+    "@babel/generator": "npm:^7.29.17"
+    "@babel/helper-globals": "npm:^7.29.17"
+    "@babel/parser": "npm:^7.29.18"
+    "@babel/template": "npm:^7.29.17"
+    "@babel/types": "npm:^7.29.18"
+    debug: "npm:^4.3.1"
+  checksum: 10c0/51cb9d318e44b904b97118f9e1059ba5eded36e9dfa97bfaeddb11a093f2680cdd38cb02ae1f6dbb829eb289fd22a8fde8d399e48c268f1f6a93a39452bd7d88
+  languageName: node
+  linkType: hard
+
 "@babel/traverse@npm:^7.29.7":
   version: 7.29.8
   resolution: "@babel/traverse@npm:7.29.8"
@@ -2027,6 +2066,16 @@ __metadata:
     "@babel/helper-string-parser": "npm:^7.29.17"
     "@babel/helper-validator-identifier": "npm:^7.29.17"
   checksum: 10c0/87295718c2ba76d67d6d0b53c4b0ccefe610bfb1637c622e0e69740cb11fb4537ad7ab6c6d07213b5fff6d323e1be31204bbc875248661a2a7aa7b245f6a2660
+  languageName: node
+  linkType: hard
+
+"@babel/types@npm:^7.29.18":
+  version: 7.29.18
+  resolution: "@babel/types@npm:7.29.18"
+  dependencies:
+    "@babel/helper-string-parser": "npm:^7.29.17"
+    "@babel/helper-validator-identifier": "npm:^7.29.17"
+  checksum: 10c0/4511d53b4533a22f1f31fb936f92009037b8b9449e0e7437d7970c3c18a4402f3e9be5af0625dc128d2e832f386eb624593edeb89813fdc1f4df7bf535f10656
   languageName: node
   linkType: hard
 
@@ -5180,14 +5229,14 @@ __metadata:
   dependencies:
     "@aws-sdk/client-s3": "npm:3.1164.0"
     "@babel/cli": "npm:^7.29.17"
-    "@babel/core": "npm:^7.29.17"
+    "@babel/core": "npm:^7.29.19"
     "@babel/eslint-parser": "npm:^7.29.17"
     "@babel/eslint-plugin": "npm:^7.29.17"
     "@babel/node": "npm:^7.29.17"
-    "@babel/plugin-transform-runtime": "npm:^7.29.17"
+    "@babel/plugin-transform-runtime": "npm:^7.29.18"
     "@babel/preset-env": "npm:^7.29.17"
     "@babel/preset-typescript": "npm:^7.29.17"
-    "@babel/runtime": "npm:^7.29.17"
+    "@babel/runtime": "npm:^7.29.19"
     "@commitlint/cli": "npm:^20.5.3"
     "@commitlint/config-conventional": "npm:^20.5.3"
     "@commitlint/cz-commitlint": "npm:^20.5.3"
