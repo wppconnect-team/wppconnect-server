@@ -244,7 +244,7 @@ test('modern owners use patched glob and retain synchronous and asynchronous API
     for (const [name, version] of Object.entries({
       'archiver-utils': '14.0.9',
       'test-exclude': '14.0.9',
-      rimraf: '14.0.9',
+      rimraf: '15.0.3',
       '@jest/reporters': '14.0.9',
       'jest-config': '14.0.9',
       'jest-runtime': '14.0.9',
