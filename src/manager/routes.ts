@@ -15,7 +15,7 @@
  */
 import bcrypt from 'bcrypt';
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { promises as fs } from 'fs';
 import path from 'path';
 
