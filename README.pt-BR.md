@@ -19,6 +19,8 @@ Um projeto do ecossistema WPPConnect, mantido pela WPPConnect Team.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](./LICENSE) [![npm version](https://img.shields.io/npm/v/@wppconnect/server)](https://www.npmjs.com/package/@wppconnect/server) [![CI](https://github.com/wppconnect-team/wppconnect-server/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/wppconnect-team/wppconnect-server/actions/workflows/build.yml) [![Open Collective](https://img.shields.io/badge/Open%20Collective-WPPConnect-blue)](https://opencollective.com/wppconnect)
 
+> **Prefere não manter seu próprio servidor?** O [WPPConnect Cloud](https://cloud.wppconnect.io) hospeda o WPPConnect Server para você, a partir de US$ 9,99 por conexão ao mês.
+
 ## Visão geral
 
 Para integradores que precisam de um serviço HTTP sobre a biblioteca WPPConnect em Node.js. A imagem Docker também inclui o WPPConnect Manager para administrar sessões e conversas.
