@@ -65,9 +65,9 @@ test('modern glob consumers resolve the reviewed minimatch version', () => {
   );
   const glob = createRequire(modern.resolve('glob'));
 
-  assert.equal(modern('minimatch/package.json').version, '11.0.13');
-  assert.equal(typescriptEstree('minimatch/package.json').version, '11.0.13');
-  assert.equal(glob('minimatch/package.json').version, '11.0.13');
+  assert.equal(modern('minimatch/package.json').version, '11.0.26');
+  assert.equal(typescriptEstree('minimatch/package.json').version, '11.0.26');
+  assert.equal(glob('minimatch/package.json').version, '11.0.26');
 });
 
 test('both registry engines bound first-phase glob amplification', () => {
