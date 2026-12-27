@@ -124,7 +124,7 @@
     "shx": "^0.4.0",
     "socket.io-client": "4.8.4",
     "swagger-ui-dist": "^5.34.1",
-    "ts-jest": "^29.4.15",
+    "ts-jest": "^29.4.16",
     "ts-loader": "^9.6.2",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
