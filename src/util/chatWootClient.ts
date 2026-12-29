@@ -17,6 +17,7 @@ import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 import { default as FormData } from 'form-data';
 import mime from 'mime-types';
 
+import { ServerOptions } from '../types/ServerOptions';
 import bufferutils from './bufferutils';
 // import bufferUtils from './bufferutils';
 import { eventEmitter } from './sessionUtil';
@@ -31,7 +32,12 @@ export default class chatWootClient {
   declare inbox_id: any;
   declare api: AxiosInstance;
 
-  constructor(config: any, session: string, allowedUrls: string[] = []) {
+  constructor(
+    config: any,
+    session: string,
+    allowedUrls: string[] = [],
+    options: ServerOptions['chatwoot'] = {}
+  ) {
     // Return an operator-configured destination, never a session-supplied URL.
     const baseURL = allowedUrls.find((url) => url === config.baseURL);
     if (!baseURL) throw new Error('Chatwoot destination is not allowed');
@@ -69,7 +75,7 @@ export default class chatWootClient {
     //assina o evento do qrcode
     eventEmitter.on(`qrcode-${session}`, (qrCode, urlCode, client) => {
       setTimeout(async () => {
-        if (config?.chatwoot?.sendQrCode !== false) {
+        if (options.sendQrCode !== false) {
           this.sendMessage(client, {
             sender: this.sender,
             chatId: this.mobile_number + '@c.us',
@@ -85,7 +91,7 @@ export default class chatWootClient {
 
     //assiona o evento do status
     eventEmitter.on(`status-${session}`, (client, status) => {
-      if (config?.chatwoot?.sendStatus !== false) {
+      if (options.sendStatus !== false) {
         this.sendMessage(client, {
           sender: this.sender,
           chatId: this.mobile_number + '@c.us',

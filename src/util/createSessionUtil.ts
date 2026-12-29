@@ -19,6 +19,7 @@ import path from 'path';
 
 import { download } from '../controller/sessionController';
 import { emitManager } from '../manager/socket';
+import { ServerOptions } from '../types/ServerOptions';
 import { WhatsAppServer } from '../types/WhatsAppServer';
 import chatWootClient from './chatWootClient';
 import { autoDownload, callWebHook, startHelper } from './functions';
@@ -27,12 +28,13 @@ import { clientsArray, eventEmitter } from './sessionUtil';
 import Factory from './tokenStore/factory';
 
 export default class CreateSessionUtil {
-  startChatWootClient(client: any, allowedUrls: string[] = []) {
+  startChatWootClient(client: any, options: ServerOptions['chatwoot'] = {}) {
     if (client.config.chatWoot && !client._chatWootClient)
       client._chatWootClient = new chatWootClient(
         client.config.chatWoot,
         client.session,
-        allowedUrls
+        options.allowedUrls,
+        options
       );
     return client._chatWootClient;
   }
@@ -91,10 +93,7 @@ export default class CreateSessionUtil {
       // we need this to update phone in config every time session starts, so we can ask for code for it again.
       await myTokenStore.setToken(session, tokenData ?? {});
 
-      this.startChatWootClient(
-        client,
-        req.serverOptions.chatwoot?.allowedUrls || []
-      );
+      this.startChatWootClient(client, req.serverOptions.chatwoot);
 
       if (req.serverOptions.customUserDataDir) {
         req.serverOptions.createOptions.puppeteerOptions = {
