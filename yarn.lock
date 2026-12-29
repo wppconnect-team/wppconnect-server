@@ -6085,10 +6085,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"basic-ftp@npm:6.2.6":
-  version: 6.2.6
-  resolution: "basic-ftp@npm:6.2.6"
-  checksum: 10c0/4a31db32ba19a93d87e56150084ac5405815f0311f6a4b2cfbfea178da01c4f534860ec1f037958297ef1b527e3b1e26bf60c1e473e6b9518402a5419dc531a6
+"basic-ftp@npm:6.2.8":
+  version: 6.2.8
+  resolution: "basic-ftp@npm:6.2.8"
+  checksum: 10c0/a3fbc27a46e51345ab2987449aa3adbb882875fa6b52551dfe6d1c7482eb049fe793202ede2ae7335882a348eef0f413ee2c0d40deccaf48cd7b48d8af033920
   languageName: node
   linkType: hard
 
