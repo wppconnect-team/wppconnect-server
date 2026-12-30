@@ -5397,7 +5397,7 @@ __metadata:
     moment: "npm:^2.31.0"
     mongoose: "npm:8.24.14"
     multer: "npm:^2.5.0"
-    nodemon: "npm:^3.1.14"
+    nodemon: "npm:^3.1.15"
     prettier: "npm:^2.8.8"
     pretty-quick: "npm:^4.2.2"
     prom-client: "npm:^14.2.0"
@@ -12135,14 +12135,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nodemon@npm:^3.1.14":
-  version: 3.1.14
-  resolution: "nodemon@npm:3.1.14"
+"nodemon@npm:^3.1.15":
+  version: 3.1.15
+  resolution: "nodemon@npm:3.1.15"
   dependencies:
     chokidar: "npm:^3.5.2"
     debug: "npm:^4"
     ignore-by-default: "npm:^1.0.1"
-    minimatch: "npm:^10.2.1"
+    minimatch: "npm:^11.0.1"
     pstree.remy: "npm:^1.1.8"
     semver: "npm:^7.5.3"
     simple-update-notifier: "npm:^2.0.0"
@@ -12151,7 +12151,7 @@ __metadata:
     undefsafe: "npm:^2.0.5"
   bin:
     nodemon: bin/nodemon.js
-  checksum: 10c0/074f2056051a148ad11cda0d6c3f905bdef93a878792385f16e1dff0c63dcf07f23ebe1ab3763dca7314d0266e12129f066070545d817a205ee050a22eff50b0
+  checksum: 10c0/d4418d68992aa578c0db18fa4552a20b7681a35d81fbed76e172b1c05b63dfefc3c166574167efba2d65bbeb11de728801ed40dbe760ad8b112959b3417bd4a4
   languageName: node
   linkType: hard
 
