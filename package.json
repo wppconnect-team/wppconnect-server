@@ -115,7 +115,7 @@
     "jest": "^30.5.2",
     "license-check-and-add": "^4.0.5",
     "mongoose": "8.24.14",
-    "nodemon": "^3.1.14",
+    "nodemon": "^3.1.15",
     "prettier": "^2.8.8",
     "pretty-quick": "^4.2.2",
     "redis": "^4.7.1",
