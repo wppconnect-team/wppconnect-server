@@ -1,3 +1,10 @@
+## [2.10.122](https://github.com/wppconnect-team/wppconnect-server/compare/v2.10.121...v2.10.122) (2027-01-01)
+
+
+### Bug Fixes
+
+* **chatwoot:** respect the sendQrCode and sendStatus options ([#2813](https://github.com/wppconnect-team/wppconnect-server/issues/2813)) ([2a08a71](https://github.com/wppconnect-team/wppconnect-server/commit/2a08a71aaa2847f21a380c9858e53c0946e00c6e))
+
 ## [2.10.121](https://github.com/wppconnect-team/wppconnect-server/compare/v2.10.120...v2.10.121) (2026-12-30)
 
 ## [2.10.120](https://github.com/wppconnect-team/wppconnect-server/compare/v2.10.119...v2.10.120) (2026-12-29)
