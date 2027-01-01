@@ -5390,7 +5390,7 @@ __metadata:
     qrcode: "npm:^1.5.4"
     redis: "npm:^4.7.1"
     release-it: "npm:^19.2.4"
-    rimraf: "npm:^6.1.6"
+    rimraf: "npm:^6.1.7"
     sharp: "npm:^0.35.5"
     shx: "npm:^0.4.0"
     socket.io: "npm:^4.8.4"
@@ -9357,7 +9357,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"glob@npm:15.0.21":
+"glob@npm:15.0.21, glob@npm:^15.0.19":
   version: 15.0.21
   resolution: "glob@npm:15.0.21"
   dependencies:
@@ -13563,15 +13563,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"rimraf@npm:^6.1.6":
-  version: 6.1.6
-  resolution: "rimraf@npm:6.1.6"
+"rimraf@npm:^6.1.7":
+  version: 6.1.7
+  resolution: "rimraf@npm:6.1.7"
   dependencies:
-    glob: "npm:^15.0.9"
+    glob: "npm:^15.0.19"
     package-json-from-dist: "npm:^1.0.1"
   bin:
     rimraf: dist/esm/bin.mjs
-  checksum: 10c0/797b39db45db783bbaa45b6bbe4bb0fdf96d9610da7a4e97472a9f042bd26c2384380f3118cc53c37dd4bb113b28a1a3c1944b6163a95aa8874100b3f91ad4cb
+  checksum: 10c0/f2b8160fe5c8815e4f720aa683179b27158dd57f950c17f0beee60781b6de5bf2cb4a3e4e16348bbb1a12c983056e2713580a6767fc26d7d8141bbb1bfaf8dc6
   languageName: node
   linkType: hard
 
