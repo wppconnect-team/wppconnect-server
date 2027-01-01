@@ -12,6 +12,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 
 const root = path.resolve(__dirname, '..');
+const { resolutions } = require('../package.json');
 const owner = createRequire(require.resolve('eslint-plugin-import'));
 const modern = createRequire(require.resolve('test-exclude'));
 const legacy = owner('minimatch');
@@ -67,7 +68,7 @@ test('modern glob consumers resolve the reviewed minimatch version', () => {
 
   assert.equal(modern('minimatch/package.json').version, '11.0.26');
   assert.equal(typescriptEstree('minimatch/package.json').version, '11.0.26');
-  assert.equal(glob('minimatch/package.json').version, '11.0.26');
+  assert.equal(glob('minimatch/package.json').version, '11.0.33');
 });
 
 test('both registry engines bound first-phase glob amplification', () => {
@@ -241,17 +242,20 @@ test('the real Archiver/readdir-glob ZIP includes matching files and respects ig
 test('modern owners use patched glob and retain synchronous and asynchronous APIs', async () => {
   const dir = fixture();
   try {
-    for (const [name, version] of Object.entries({
-      'archiver-utils': '14.0.9',
-      'test-exclude': '14.0.9',
-      rimraf: '15.0.10',
-      '@jest/reporters': '14.0.9',
-      'jest-config': '14.0.9',
-      'jest-runtime': '14.0.9',
-      cacache: '14.0.9',
-    })) {
+    for (const name of [
+      'archiver-utils',
+      'test-exclude',
+      'rimraf',
+      '@jest/reporters',
+      'jest-config',
+      'jest-runtime',
+      'cacache',
+    ]) {
       const caller = createRequire(require.resolve(name));
       const glob = caller('glob');
+      const range = require(`${name}/package.json`).dependencies.glob;
+      const version = resolutions[`glob@npm:${range}`];
+      assert.ok(version, `Missing reviewed glob resolution for ${name}: ${range}`);
       assert.equal(caller('glob/package.json').version, version, name);
       assert.deepEqual(
         glob.globSync('*.txt', { cwd: dir }),
@@ -366,7 +370,7 @@ for (const method of ['sync', 'async'])
     }
   });
 
-for (const method of ['promise', 'stream'])
+for (const method of ['promise', 'iterator'])
   test(`glob ${method} stops filesystem traversal after cancellation`, async () => {
     const dir = fixture(4);
     const controller = new AbortController();
@@ -387,8 +391,8 @@ for (const method of ['promise', 'stream'])
       const glob = modern('glob');
       const options = { cwd: dir, signal: controller.signal, fs: customFs };
       try {
-        if (method === 'stream') {
-          for await (const entry of glob.globStream('**/*', options))
+        if (method === 'iterator') {
+          for await (const entry of glob.globIterate('**/*', options))
             void entry;
         } else await glob.glob('**/*', options);
       } catch (error) {
